@@ -1,249 +1,592 @@
-
 <div class="follow-ups-page">
 
+  <!-- ========================================== -->
+  <!-- EN-TETE -->
+  <!-- ========================================== -->
+
   <header class="page-heading">
-    <span class="eyebrow">SUIVI COMMERCIAL</span>
+
+    <span class="eyebrow">
+      SUIVI COMMERCIAL
+    </span>
+
     <h1>Relances</h1>
-    <p>Ne laisse passer aucune opportunité commerciale.</p>
+
+    <p>
+      Ne laisse passer aucune opportunité commerciale.
+    </p>
+
   </header>
 
+  <!-- ========================================== -->
+  <!-- CHARGEMENT ET ERREURS -->
+  <!-- ========================================== -->
+
   @if (loading()) {
-    <p>Chargement des relances...</p>
+
+    <div
+      class="loading-state"
+      role="status">
+
+      <span class="loading-spinner"></span>
+
+      <p>Chargement des relances...</p>
+
+    </div>
+
   } @else if (loadError()) {
-    <p class="error-message">{{ loadError() }}</p>
+
+    <p
+      class="error-message"
+      role="alert">
+
+      {{ loadError() }}
+
+    </p>
+
   } @else {
+
+    <!-- ======================================== -->
+    <!-- STATISTIQUES -->
+    <!-- ======================================== -->
 
     <div class="stats">
 
       <article class="stat-card overdue">
+
         <span>En retard</span>
+
         <strong>{{ overdue().length }}</strong>
+
         <small>À traiter en priorité</small>
+
       </article>
 
       <article class="stat-card today">
+
         <span>Aujourd'hui</span>
+
         <strong>{{ dueToday().length }}</strong>
+
         <small>Relances prévues ce jour</small>
+
       </article>
 
       <article class="stat-card upcoming">
+
         <span>À venir</span>
+
         <strong>{{ upcoming().length }}</strong>
+
         <small>Relances programmées</small>
+
       </article>
 
     </div>
 
+    <!-- ======================================== -->
+    <!-- CALENDRIER -->
+    <!-- ======================================== -->
 
-<section class="calendar-panel">
+    <section class="calendar-panel">
 
-  <header class="calendar-header">
+      <header class="calendar-header">
 
-    <div>
-      <h2>Calendrier des relances</h2>
-      <p>Planifie ton suivi commercial.</p>
-    </div>
+        <div class="calendar-heading">
 
-    <div class="calendar-navigation">
+          <h2>Calendrier des relances</h2>
 
-      <button
-        class="calendar-btn"
-        aria-label="Mois précédent"
-        (click)="changeMonth(-1)"
-      >
-        ‹
-      </button>
+          <p>Planifie ton suivi commercial.</p>
 
-      <strong>{{ monthLabel() }}</strong>
+        </div>
 
-      <button
-        class="calendar-btn"
-        aria-label="Mois suivant"
-        (click)="changeMonth(1)"
-      >
-        ›
-      </button>
+        <!-- NAVIGATION -->
 
-      <button
-        class="secondary-btn"
-        (click)="goToToday()"
-      >
-        Aujourd'hui
-      </button>
+        <div class="calendar-navigation">
 
-    </div>
+          <button
+            type="button"
+            class="calendar-btn previous-month"
+            aria-label="Mois précédent"
+            (click)="changeMonth(-1)">
 
-  </header>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
 
-  <div class="calendar-scroll">
+              <path d="m15 18-6-6 6-6"/>
 
-    <div class="calendar-grid">
+            </svg>
 
-      @for (day of weekDays; track day) {
-        <div class="weekday">{{ day }}</div>
-      }
+          </button>
 
-      @for (day of calendarDays(); track day.date) {
+          <strong
+            class="month-label"
+            aria-live="polite">
 
-        <button
-          type="button"
-          class="calendar-day"
-          [class.outside-month]="!day.inMonth"
-          [class.current-day]="day.isToday"
-          [class.selected-day]="selectedDay() === day.date"
-          [attr.aria-label]="day.date + ' : ' + day.prospects.length + ' relances'"
-          [attr.aria-pressed]="selectedDay() === day.date"
-          (click)="selectDay(day.date)"
-        >
+            {{ monthLabel() }}
 
-          <span class="day-number">{{ day.day }}</span>
+          </strong>
 
-          @for (prospect of day.prospects.slice(0, 2);
-                track prospect.id) {
+          <button
+            type="button"
+            class="calendar-btn next-month"
+            aria-label="Mois suivant"
+            (click)="changeMonth(1)">
 
-            <span
-              class="calendar-event"
-              [class.event-overdue]="day.isOverdue"
-              [class.event-today]="day.isToday"
-            >
-              {{ prospect.name }}
-            </span>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              <path d="m9 18 6-6-6-6"/>
+
+            </svg>
+
+          </button>
+
+          <button
+            type="button"
+            class="secondary-btn today-btn"
+            (click)="goToToday()">
+
+            Aujourd'hui
+
+          </button>
+
+        </div>
+
+      </header>
+
+      <!-- ====================================== -->
+      <!-- GRILLE DU CALENDRIER -->
+      <!-- ====================================== -->
+
+      <div class="calendar-scroll">
+
+        <div class="calendar-grid">
+
+          <!-- JOURS DE LA SEMAINE -->
+
+          @for (day of weekDays; track day) {
+
+            <div class="weekday">
+
+              <span class="weekday-desktop">
+                {{ day }}
+              </span>
+
+              <span
+                class="weekday-mobile"
+                aria-hidden="true">
+
+                {{ day.slice(0, 2) }}
+
+              </span>
+
+            </div>
 
           }
 
-          @if (day.prospects.length > 2) {
-            <span class="more-events">
-              + {{ day.prospects.length - 2 }} autres
-            </span>
+          <!-- JOURNEES -->
+
+          @for (
+            day of calendarDays();
+            track day.date
+          ) {
+
+            <button
+              type="button"
+              class="calendar-day"
+              [class.outside-month]="!day.inMonth"
+              [class.current-day]="day.isToday"
+              [class.selected-day]="
+                selectedDay() === day.date
+              "
+              [class.has-events]="
+                day.prospects.length > 0
+              "
+              [attr.aria-label]="
+                day.date + ' : ' +
+                day.prospects.length +
+                ' relances'
+              "
+              [attr.aria-pressed]="
+                selectedDay() === day.date
+              "
+              [attr.aria-current]="
+                day.isToday ? 'date' : null
+              "
+              (click)="selectDay(day.date)">
+
+              <span class="day-number">
+
+                {{ day.day }}
+
+              </span>
+
+              <!-- EVENEMENTS SUR ORDINATEUR -->
+
+              <div class="desktop-events">
+
+                @for (
+                  prospect of day.prospects.slice(0, 2);
+                  track prospect.id
+                ) {
+
+                  <span
+                    class="calendar-event"
+                    [class.event-overdue]="day.isOverdue"
+                    [class.event-today]="day.isToday">
+
+                    {{ prospect.name }}
+
+                  </span>
+
+                }
+
+                @if (day.prospects.length > 2) {
+
+                  <span class="more-events">
+
+                    + {{ day.prospects.length - 2 }}
+                    autres
+
+                  </span>
+
+                }
+
+              </div>
+
+              <!-- COMPTEUR SUR MOBILE -->
+
+              @if (day.prospects.length > 0) {
+
+                <span
+                  class="mobile-event-count"
+                  [class.event-overdue]="day.isOverdue"
+                  [class.event-today]="day.isToday"
+                  aria-hidden="true">
+
+                  {{ day.prospects.length }}
+
+                </span>
+
+              }
+
+            </button>
+
           }
 
-        </button>
+        </div>
+
+      </div>
+
+      <!-- ====================================== -->
+      <!-- LEGENDE -->
+      <!-- ====================================== -->
+
+      <div class="calendar-legend">
+
+        <span>
+
+          <i
+            class="legend-dot red"
+            aria-hidden="true">
+          </i>
+
+          En retard
+
+        </span>
+
+        <span>
+
+          <i
+            class="legend-dot orange"
+            aria-hidden="true">
+          </i>
+
+          Aujourd'hui
+
+        </span>
+
+        <span>
+
+          <i
+            class="legend-dot green"
+            aria-hidden="true">
+          </i>
+
+          À venir
+
+        </span>
+
+      </div>
+
+      <p class="calendar-mobile-help">
+
+        Sélectionne une journée pour consulter ses relances.
+
+      </p>
+
+      <!-- ====================================== -->
+      <!-- JOUR SELECTIONNE -->
+      <!-- ====================================== -->
+
+      @if (selectedDay(); as date) {
+
+        <div class="selected-day-panel">
+
+          <header class="selected-day-heading">
+
+            <div>
+
+              <span class="selected-day-label">
+                JOUR SÉLECTIONNÉ
+              </span>
+
+              <h3>
+
+                {{ date |
+                  date:'EEEE dd MMMM yyyy':undefined:'fr-FR'
+                }}
+
+              </h3>
+
+            </div>
+
+            <span class="selected-day-count">
+
+              {{ selectedDayProspects().length }}
+              relance(s)
+
+            </span>
+
+          </header>
+
+          @for (
+            prospect of selectedDayProspects();
+            track prospect.id
+          ) {
+
+            <article class="follow-up-row">
+
+              <div
+                class="prospect-avatar"
+                aria-hidden="true">
+
+                {{ prospect.name.charAt(0).toUpperCase() }}
+
+              </div>
+
+              <div class="prospect-info">
+
+                <a
+                  [routerLink]="[
+                    '/prospects',
+                    prospect.id
+                  ]">
+
+                  {{ prospect.name }}
+
+                </a>
+
+                @if (prospect.email) {
+
+                  <small>{{ prospect.email }}</small>
+
+                }
+
+              </div>
+
+              <div class="actions">
+
+                <button
+                  type="button"
+                  class="secondary-btn"
+                  [disabled]="saving()"
+                  (click)="openReschedule(prospect)">
+
+                  Reporter
+
+                </button>
+
+                <button
+                  type="button"
+                  class="primary-btn"
+                  [disabled]="saving()"
+                  (click)="complete(prospect)">
+
+                  ✓ Effectuée
+
+                </button>
+
+              </div>
+
+            </article>
+
+          } @empty {
+
+            <div class="empty-state">
+
+              Aucune relance prévue ce jour.
+
+            </div>
+
+          }
+
+        </div>
 
       }
 
-    </div>
+    </section>
 
-  </div>
-
-  <div class="calendar-legend">
-    <span><i class="legend-dot red"></i> En retard</span>
-    <span><i class="legend-dot orange"></i> Aujourd'hui</span>
-    <span><i class="legend-dot green"></i> À venir</span>
-  </div>
-
-  @if (selectedDay(); as date) {
-
-    <div class="selected-day-panel">
-
-      <h3>
-        {{ date | date:'EEEE dd MMMM yyyy':undefined:'fr-FR' }}
-      </h3>
-
-      @for (prospect of selectedDayProspects();
-            track prospect.id) {
-
-        <article class="follow-up-row">
-
-          <div class="prospect-avatar">
-            {{ prospect.name.charAt(0).toUpperCase() }}
-          </div>
-
-          <div class="prospect-info">
-            <a [routerLink]="['/prospects', prospect.id]">
-              {{ prospect.name }}
-            </a>
-            <small>{{ prospect.email }}</small>
-          </div>
-
-          <div class="actions">
-
-            <button
-              class="secondary-btn"
-              [disabled]="saving()"
-              (click)="openReschedule(prospect)"
-            >
-              Reporter
-            </button>
-
-            <button
-              class="primary-btn"
-              [disabled]="saving()"
-              (click)="complete(prospect)"
-            >
-              ✓ Effectuée
-            </button>
-
-          </div>
-
-        </article>
-
-      } @empty {
-        <p class="empty-state">
-          Aucune relance prévue ce jour.
-        </p>
-      }
-
-    </div>
-
-  }
-
-</section>
-
+    <!-- ======================================== -->
+    <!-- ERREURS DES ACTIONS -->
+    <!-- ======================================== -->
 
     @if (error() && !selectedProspect()) {
-      <p class="error-message">{{ error() }}</p>
+
+      <p
+        class="error-message"
+        role="alert">
+
+        {{ error() }}
+
+      </p>
+
     }
+
+    <!-- ======================================== -->
+    <!-- LISTES DES RELANCES -->
+    <!-- ======================================== -->
 
     @for (group of groups(); track group.type) {
 
       <section class="follow-up-section">
 
         <header class="section-heading">
-          <span class="indicator" [class]="group.type"></span>
+
+          <span
+            class="indicator"
+            [class]="group.type"
+            aria-hidden="true">
+          </span>
+
           <h2>{{ group.title }}</h2>
-          <span class="count">{{ group.prospects.length }}</span>
+
+          <span class="count">
+
+            {{ group.prospects.length }}
+
+          </span>
+
         </header>
 
-        @for (prospect of group.prospects; track prospect.id) {
+        @for (
+          prospect of group.prospects;
+          track prospect.id
+        ) {
 
           <article class="follow-up-row">
 
-            <div class="prospect-avatar">
+            <!-- AVATAR -->
+
+            <div
+              class="prospect-avatar"
+              aria-hidden="true">
+
               {{ prospect.name.charAt(0).toUpperCase() }}
+
             </div>
+
+            <!-- INFORMATIONS DU PROSPECT -->
 
             <div class="prospect-info">
-              <a [routerLink]="['/prospects', prospect.id]">
+
+              <a
+                [routerLink]="[
+                  '/prospects',
+                  prospect.id
+                ]">
+
                 {{ prospect.name }}
+
               </a>
-              <small>{{ prospect.location }}</small>
-              <small>{{ prospect.email }}</small>
+
+              @if (prospect.location) {
+
+                <small>
+
+                  {{ prospect.location }}
+
+                </small>
+
+              }
+
+              @if (prospect.email) {
+
+                <small>
+
+                  {{ prospect.email }}
+
+                </small>
+
+              }
+
             </div>
 
+            <!-- DATE DE RELANCE -->
+
             <div class="date-info">
+
               <span>Date de relance</span>
+
               <strong>
-                {{ prospect.nextFollowUp | date:'dd MMMM yyyy':undefined:'fr-FR' }}
+
+                {{ prospect.nextFollowUp |
+                  date:'dd MMMM yyyy':undefined:'fr-FR'
+                }}
+
               </strong>
+
             </div>
+
+            <!-- ACTIONS -->
 
             <div class="actions">
 
               <button
+                type="button"
                 class="secondary-btn"
                 [disabled]="saving()"
-                (click)="openReschedule(prospect)"
-              >
+                (click)="openReschedule(prospect)">
+
                 Reporter
+
               </button>
 
               <button
+                type="button"
                 class="primary-btn"
                 [disabled]="saving()"
-                (click)="complete(prospect)"
-              >
+                (click)="complete(prospect)">
+
                 ✓ Effectuée
+
               </button>
 
             </div>
@@ -253,7 +596,9 @@
         } @empty {
 
           <div class="empty-state">
+
             Aucune relance dans cette catégorie.
+
           </div>
 
         }
@@ -266,6 +611,10 @@
 
 </div>
 
+<!-- ============================================ -->
+<!-- MODALE DE REPORT -->
+<!-- ============================================ -->
+
 @if (selectedProspect(); as prospect) {
 
   <div class="modal-overlay">
@@ -274,13 +623,56 @@
       class="modal"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="reschedule-title"
-    >
+      aria-labelledby="reschedule-title">
 
-      <h2 id="reschedule-title">Reporter la relance</h2>
-      <p>{{ prospect.name }}</p>
+      <div
+        class="modal-icon"
+        aria-hidden="true">
 
-      <label for="new-date">Nouvelle date</label>
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+
+          <rect
+            x="3"
+            y="5"
+            width="18"
+            height="16"
+            rx="2"/>
+
+          <path d="M16 3v4"/>
+          <path d="M8 3v4"/>
+          <path d="M3 10h18"/>
+          <path d="M12 13v5"/>
+          <path d="M9.5 15.5h5"/>
+
+        </svg>
+
+      </div>
+
+      <h2 id="reschedule-title">
+
+        Reporter la relance
+
+      </h2>
+
+      <p class="modal-prospect-name">
+
+        {{ prospect.name }}
+
+      </p>
+
+      <label for="new-date">
+
+        Nouvelle date
+
+      </label>
 
       <input
         id="new-date"
@@ -288,28 +680,48 @@
         [ngModel]="newDate()"
         (ngModelChange)="newDate.set($event)"
         [min]="today()"
+        [disabled]="saving()"
       />
 
       @if (error()) {
-        <p class="error-message">{{ error() }}</p>
+
+        <p
+          class="error-message"
+          role="alert">
+
+          {{ error() }}
+
+        </p>
+
       }
 
       <div class="actions">
 
         <button
+          type="button"
           class="secondary-btn"
           [disabled]="saving()"
-          (click)="closeModal()"
-        >
+          (click)="closeModal()">
+
           Annuler
+
         </button>
 
         <button
+          type="button"
           class="primary-btn"
-          [disabled]="saving() || !newDate() || newDate() < today()"
-          (click)="reschedule()"
-        >
-          {{ saving() ? 'Enregistrement...' : 'Confirmer' }}
+          [disabled]="
+            saving() ||
+            !newDate() ||
+            newDate() < today()
+          "
+          (click)="reschedule()">
+
+          {{ saving()
+            ? 'Enregistrement...'
+            : 'Confirmer'
+          }}
+
         </button>
 
       </div>

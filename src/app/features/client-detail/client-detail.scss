@@ -1,23 +1,54 @@
+// ==========================================
+// VARIABLES
+// ==========================================
+
+$navy: #111d35;
+$text: #17243b;
+$muted: #8190a6;
+$accent: #15b8a6;
+$accent-dark: #0d9488;
+$border: #e2e8f0;
+$surface: #ffffff;
+$light: #f8fafc;
+
+// ==========================================
+// STRUCTURE GÉNÉRALE
+// ==========================================
+
 :host {
   display: block;
+  width: 100%;
   min-width: 0;
 }
 
 .client-detail {
-  color: #17243b;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 1600px;
+  min-width: 0;
+  margin: 0 auto;
+  padding-bottom: 30px;
+  color: $text;
+  overflow-wrap: anywhere;
 }
 
 .back-link {
   display: inline-flex;
   align-items: center;
-  color: #8190a6;
+  min-height: 44px;
+  color: $muted;
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  margin-bottom: 25px;
+  margin-bottom: 20px;
 
   &:hover {
-    color: #15b8a6;
+    color: $accent-dark;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 3px;
   }
 }
 
@@ -29,18 +60,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 24px;
   margin-bottom: 30px;
 
   h2 {
     font-size: 30px;
     font-weight: 700;
+    line-height: 1.25;
     margin: 5px 0 10px;
     overflow-wrap: anywhere;
   }
 
   p {
-    color: #8190a6;
+    color: $muted;
     font-size: 14px;
     margin: 0;
   }
@@ -49,8 +82,13 @@
 .client-identity {
   display: flex;
   align-items: center;
+  flex: 1 1 260px;
   gap: 18px;
   min-width: 0;
+
+  > div:last-child {
+    min-width: 0;
+  }
 }
 
 .avatar {
@@ -61,33 +99,37 @@
   align-items: center;
   justify-content: center;
   background: #e0f7f4;
-  color: #0d9488;
+  color: $accent-dark;
   border-radius: 16px;
   font-size: 32px;
   font-weight: 700;
 }
 
 .eyebrow {
+  display: inline-block;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.5px;
-  color: #15b8a6;
+  color: $accent;
 }
 
 .client-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
   font-size: 13px;
-  color: #8190a6;
+  color: $muted;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 // ==========================================
@@ -101,14 +143,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
   padding: 12px 18px;
   border-radius: 8px;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
   text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
   cursor: pointer;
-  transition: 0.2s;
-  white-space: nowrap;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 
   &:disabled {
     opacity: 0.5;
@@ -116,34 +167,35 @@
   }
 
   &:focus-visible {
-    outline: 2px solid #15b8a6;
+    outline: 2px solid $accent;
     outline-offset: 3px;
   }
 }
 
 .primary-btn {
-  background: #15b8a6;
-  border: 1px solid #15b8a6;
+  background: $accent;
+  border: 1px solid $accent;
   color: white;
 
   &:hover:not(:disabled) {
     background: #109e90;
+    border-color: #109e90;
   }
 }
 
 .secondary-btn {
-  background: white;
-  border: 1px solid #e2e8f0;
-  color: #17243b;
+  background: $surface;
+  border: 1px solid $border;
+  color: $text;
 
   &:hover:not(:disabled) {
-    background: #f8fafc;
+    background: $light;
     border-color: #cbd5e1;
   }
 }
 
 .danger-outline-btn {
-  background: white;
+  background: $surface;
   border: 1px solid #fecaca;
   color: #dc2626;
 
@@ -159,6 +211,7 @@
 
   &:hover:not(:disabled) {
     background: #b91c1c;
+    border-color: #b91c1c;
   }
 }
 
@@ -168,6 +221,8 @@
 
 .status {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 6px 12px;
   border-radius: 20px;
   font-size: 12px;
@@ -205,28 +260,33 @@
   flex-direction: column;
   align-items: flex-start;
   min-width: 0;
-  background: white;
+  background: $surface;
   border: 1px solid #e7edf5;
   border-radius: 12px;
   padding: 22px;
 
   span {
-    color: #8190a6;
+    color: #64748b;
     font-size: 13px;
     font-weight: 500;
+    line-height: 1.5;
   }
 
   strong {
-    font-size: clamp(20px, 2.2vw, 30px);
+    max-width: 100%;
+    font-size: clamp(20px, 2.5cqi, 30px);
+    line-height: 1.25;
     margin: 12px 0 8px;
-    color: #17243b;
+    color: $text;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
 
   small {
-    color: #94a3b8;
+    margin-top: auto;
+    color: $muted;
     font-size: 11px;
+    line-height: 1.5;
   }
 }
 
@@ -236,39 +296,49 @@
 
 .tabs {
   display: flex;
+  align-items: stretch;
   gap: 25px;
-  background: white;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background: $surface;
   border: 1px solid #e7edf5;
   border-radius: 12px;
   padding: 0 24px;
   margin-bottom: 24px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 
   button {
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     gap: 8px;
-    padding: 20px 4px;
+    min-height: 52px;
+    padding: 18px 4px;
     background: transparent;
     border: none;
-    color: #8190a6;
+    color: $muted;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
 
     &:hover {
-      color: #0d9488;
+      color: $accent-dark;
     }
 
     &:focus-visible {
-      outline: 2px solid #15b8a6;
+      outline: 2px solid $accent;
       outline-offset: -4px;
     }
 
     &.active {
-      color: #0d9488;
+      color: $accent-dark;
 
       &::after {
         content: '';
@@ -277,13 +347,13 @@
         left: 0;
         right: 0;
         height: 3px;
-        background: #15b8a6;
+        background: $accent;
         border-radius: 3px 3px 0 0;
       }
 
       .tab-count {
         background: #e0f7f4;
-        color: #0d9488;
+        color: $accent-dark;
       }
     }
   }
@@ -296,7 +366,6 @@
   min-width: 22px;
   height: 22px;
   padding: 0 6px;
-  box-sizing: border-box;
   background: #f1f5f9;
   color: #64748b;
   border-radius: 20px;
@@ -316,8 +385,9 @@
 }
 
 .panel {
+  width: 100%;
   min-width: 0;
-  background: white;
+  background: $surface;
   border: 1px solid #e7edf5;
   border-radius: 12px;
   padding: 26px;
@@ -325,6 +395,7 @@
   h3 {
     font-size: 17px;
     font-weight: 700;
+    line-height: 1.4;
     margin: 0 0 24px;
   }
 }
@@ -337,19 +408,21 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
   padding: 15px 0;
   border-bottom: 1px solid #eef2f7;
 
   span {
-    color: #8190a6;
+    color: $muted;
     font-size: 12px;
     font-weight: 500;
   }
 
   strong {
-    color: #17243b;
+    color: $text;
     font-size: 14px;
     font-weight: 500;
+    line-height: 1.5;
     overflow-wrap: anywhere;
   }
 
@@ -362,6 +435,10 @@
 // ==========================================
 // FORMULAIRES
 // ==========================================
+
+form {
+  min-width: 0;
+}
 
 .field {
   display: flex;
@@ -380,21 +457,27 @@
   select,
   textarea {
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 46px;
     box-sizing: border-box;
     padding: 12px 14px;
-    border: 1px solid #e2e8f0;
+    border: 1px solid $border;
     border-radius: 8px;
-    background: #f8fafc;
-    color: #17243b;
+    background: $light;
+    color: $text;
     font-family: inherit;
     font-size: 14px;
     outline: none;
-    transition: 0.2s;
+    transition:
+      border-color 0.2s,
+      background 0.2s,
+      box-shadow 0.2s;
 
     &:focus {
-      border-color: #15b8a6;
-      background: white;
-      box-shadow: 0 0 0 3px rgba(21, 184, 166, 0.08);
+      border-color: $accent;
+      background: $surface;
+      box-shadow: 0 0 0 3px rgba(21, 184, 166, 0.1);
     }
 
     &::placeholder {
@@ -403,6 +486,11 @@
 
     &.ng-invalid.ng-touched {
       border-color: #ef4444;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
   }
 
@@ -431,6 +519,7 @@
 .form-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 12px;
   margin-top: 24px;
 }
@@ -460,7 +549,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 20px;
+
+  > div {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
 
   h3 {
     margin-bottom: 8px;
@@ -469,9 +564,19 @@
   p {
     margin: 0;
     font-size: 14px;
-    color: #8190a6;
+    color: $muted;
     line-height: 1.6;
   }
+}
+
+// ==========================================
+// HISTORIQUE
+// ==========================================
+
+app-interaction-history {
+  display: block;
+  width: 100%;
+  min-width: 0;
 }
 
 // ==========================================
@@ -482,6 +587,7 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
+  width: 100%;
   min-width: 0;
 }
 
@@ -492,16 +598,22 @@
   flex-wrap: wrap;
   gap: 20px;
 
+  > div:first-child {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
   h3 {
     margin: 7px 0 8px;
-    color: #17243b;
+    color: $text;
     font-size: 23px;
     font-weight: 700;
+    line-height: 1.3;
   }
 
   p {
     margin: 0;
-    color: #8190a6;
+    color: $muted;
     font-size: 13px;
     line-height: 1.6;
   }
@@ -512,6 +624,8 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 // ==========================================
@@ -530,13 +644,13 @@
   min-width: 0;
   gap: 14px;
   padding: 20px;
-  background: white;
+  background: $surface;
   border: 1px solid #e7edf5;
   border-radius: 12px;
 
   > strong {
-    color: #17243b;
-    font-size: clamp(21px, 2vw, 28px);
+    color: $text;
+    font-size: clamp(21px, 2.3cqi, 28px);
     font-weight: 700;
     line-height: 1.3;
     font-variant-numeric: tabular-nums;
@@ -545,13 +659,13 @@
 
   > small {
     margin-top: auto;
-    color: #8190a6;
+    color: $muted;
     font-size: 11px;
     line-height: 1.5;
   }
 
   .next-billing-value {
-    font-size: clamp(18px, 1.8vw, 24px);
+    font-size: clamp(18px, 2cqi, 24px);
   }
 }
 
@@ -560,8 +674,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 
   > span:first-child {
+    min-width: 0;
     color: #64748b;
     font-size: 12px;
     font-weight: 600;
@@ -578,7 +694,7 @@
   flex-shrink: 0;
   border-radius: 9px;
   background: #e0f7f4;
-  color: #0d9488;
+  color: $accent-dark;
   font-size: 18px;
   font-weight: 600;
 }
@@ -586,9 +702,10 @@
 .revenue-stat {
   background: linear-gradient(
     135deg,
-    #111d35 0%,
+    $navy 0%,
     #203451 100%
   );
+
   border-color: transparent;
 
   .subscription-stat-top {
@@ -620,9 +737,15 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
   padding: 16px 18px;
   border: 1px solid;
   border-radius: 10px;
+
+  > div {
+    flex: 1;
+    min-width: 0;
+  }
 
   strong {
     display: block;
@@ -639,8 +762,8 @@
 }
 
 .subscription-info {
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: $light;
+  border-color: $border;
   color: #475569;
 
   > span {
@@ -686,11 +809,12 @@
   gap: 9px;
   min-width: 0;
   padding: 15px 16px;
-  background: white;
+  background: $surface;
   border: 1px solid #e7edf5;
   border-radius: 10px;
 
   > span:not(.subscription-dot) {
+    min-width: 0;
     color: #64748b;
     font-size: 12px;
     font-weight: 500;
@@ -698,7 +822,7 @@
 
   strong {
     margin-left: auto;
-    color: #17243b;
+    color: $text;
     font-size: 18px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -744,6 +868,10 @@
   gap: 16px;
   margin-bottom: 22px;
 
+  > div {
+    min-width: 0;
+  }
+
   h3 {
     margin: 0 0 7px;
     font-size: 17px;
@@ -751,8 +879,9 @@
 
   p {
     margin: 0;
-    color: #8190a6;
+    color: $muted;
     font-size: 12px;
+    line-height: 1.5;
   }
 }
 
@@ -760,6 +889,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
+  min-width: 0;
 }
 
 // ==========================================
@@ -767,10 +898,11 @@
 // ==========================================
 
 .client-subscription-card {
+  width: 100%;
   min-width: 0;
   padding: 20px;
-  background: white;
-  border: 1px solid #e2e8f0;
+  background: $surface;
+  border: 1px solid $border;
   border-radius: 12px;
   transition: border-color 0.2s;
 
@@ -779,10 +911,10 @@
   }
 
   &.subscription-cancelled {
-    background: #f8fafc;
+    background: $light;
 
     .subscription-icon {
-      background: #e2e8f0;
+      background: $border;
       color: #64748b;
     }
   }
@@ -792,6 +924,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 22px;
 }
@@ -799,6 +932,7 @@
 .subscription-identity {
   display: flex;
   align-items: center;
+  flex: 1 1 200px;
   gap: 13px;
   min-width: 0;
 }
@@ -811,7 +945,7 @@
   height: 46px;
   flex-shrink: 0;
   background: #e0f7f4;
-  color: #0d9488;
+  color: $accent-dark;
   border-radius: 11px;
   font-size: 23px;
   font-weight: 600;
@@ -822,15 +956,16 @@
 
   h4 {
     margin: 0 0 6px;
-    color: #17243b;
+    color: $text;
     font-size: 15px;
     font-weight: 700;
+    line-height: 1.4;
     overflow-wrap: anywhere;
   }
 
   p {
     margin: 0;
-    color: #8190a6;
+    color: $muted;
     font-size: 12px;
     line-height: 1.6;
     white-space: pre-wrap;
@@ -844,6 +979,7 @@
   align-items: flex-end;
   gap: 6px;
   flex-shrink: 0;
+  max-width: 100%;
 }
 
 // ==========================================
@@ -876,7 +1012,7 @@
   }
 
   &.cancelled {
-    background: #e2e8f0;
+    background: $border;
     color: #64748b;
   }
 }
@@ -903,8 +1039,9 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
+  min-width: 0;
   padding: 18px;
-  background: #f8fafc;
+  background: $light;
   border: 1px solid #eef2f7;
   border-radius: 9px;
 }
@@ -916,21 +1053,22 @@
   min-width: 0;
 
   > span {
-    color: #8190a6;
+    color: #64748b;
     font-size: 11px;
     font-weight: 500;
     line-height: 1.5;
   }
 
   > strong {
-    color: #17243b;
+    color: $text;
     font-size: 14px;
     font-weight: 700;
+    line-height: 1.5;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
 
     small {
-      color: #8190a6;
+      color: $muted;
       font-size: 11px;
       font-weight: 500;
     }
@@ -965,9 +1103,10 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px 18px;
+  min-width: 0;
 
   > span {
-    color: #8190a6;
+    color: $muted;
     font-size: 11px;
     line-height: 1.6;
   }
@@ -979,7 +1118,7 @@
   gap: 5px;
 
   &.renewal-enabled {
-    color: #0d9488;
+    color: $accent-dark;
     font-weight: 600;
   }
 }
@@ -998,28 +1137,30 @@
 
 .subscription-notes {
   margin-top: 16px;
-  padding-top: 14px;
+  padding-top: 10px;
   border-top: 1px solid #eef2f7;
 
   summary {
+    min-height: 44px;
+    padding: 13px 0;
     color: #64748b;
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
 
     &:hover {
-      color: #0d9488;
+      color: $accent-dark;
     }
 
     &:focus-visible {
-      outline: 2px solid #15b8a6;
+      outline: 2px solid $accent;
       outline-offset: 4px;
       border-radius: 3px;
     }
   }
 
   p {
-    margin: 12px 0 0;
+    margin: 6px 0 0;
     padding: 12px 14px;
     background: #f1f5f9;
     color: #475569;
@@ -1033,7 +1174,7 @@
 
 .subscriptions-disclaimer {
   margin: -5px 0 0;
-  color: #8190a6;
+  color: $muted;
   font-size: 11px;
   line-height: 1.7;
 }
@@ -1048,22 +1189,23 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
+  min-width: 0;
   padding: 48px 20px;
   text-align: center;
   border: 1px dashed #dbe4ee;
   border-radius: 12px;
-  background: #f8fafc;
+  background: $light;
 
   h3 {
     margin: 0;
-    color: #17243b;
+    color: $text;
     font-size: 18px;
   }
 
   p {
     max-width: 370px;
     margin: 0;
-    color: #8190a6;
+    color: $muted;
     font-size: 13px;
     line-height: 1.7;
   }
@@ -1080,7 +1222,7 @@
   width: 64px;
   height: 64px;
   background: #e0f7f4;
-  color: #0d9488;
+  color: $accent-dark;
   border-radius: 16px;
   font-size: 32px;
 }
@@ -1089,8 +1231,8 @@
   width: 32px;
   height: 32px;
   margin: 0 auto 20px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #15b8a6;
+  border: 3px solid $border;
+  border-top-color: $accent;
   border-radius: 50%;
   animation: subscription-spin 0.8s linear infinite;
 }
@@ -1108,11 +1250,11 @@
 .empty-state {
   padding: 65px 25px;
   text-align: center;
-  color: #8190a6;
+  color: $muted;
 
   h3 {
     margin: 15px 0 10px;
-    color: #17243b;
+    color: $text;
     font-size: 19px;
   }
 
@@ -1145,11 +1287,13 @@
 
 .error-message,
 .success-message {
+  min-width: 0;
   padding: 15px 18px;
   border-radius: 8px;
   margin-bottom: 20px;
   font-size: 14px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .error-message {
@@ -1166,11 +1310,27 @@
   color: #15803d;
 
   button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    height: 44px;
     background: transparent;
     border: none;
+    border-radius: 6px;
     color: inherit;
     font-size: 22px;
     cursor: pointer;
+
+    &:hover {
+      background: rgba(21, 128, 61, 0.08);
+    }
+
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
   }
 }
 
@@ -1181,7 +1341,7 @@
 .modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: 1500;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1193,29 +1353,36 @@
 .modal {
   width: 100%;
   max-width: 460px;
+  min-width: 0;
   max-height: 90vh;
   max-height: calc(100dvh - 40px);
   box-sizing: border-box;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 30px;
-  background: white;
+  background: $surface;
   border-radius: 16px;
   box-shadow: 0 20px 60px rgba(17, 29, 53, 0.2);
 
   h3 {
     margin: 0 0 18px;
     font-size: 22px;
-    color: #17243b;
+    line-height: 1.3;
+    color: $text;
   }
 
   p {
     font-size: 14px;
     line-height: 1.7;
     color: #64748b;
+
+    &.error-message {
+      color: #b91c1c;
+    }
   }
 
   strong {
-    color: #17243b;
+    color: $text;
   }
 }
 
@@ -1228,10 +1395,18 @@
 }
 
 // ==========================================
-// RESPONSIVE
+// RESPONSIVE — ÉCRANS INTERMÉDIAIRES
 // ==========================================
 
-@media (max-width: 1300px) {
+@container (max-width: 1150px) {
+  .stats {
+    gap: 14px;
+  }
+
+  .stat-card {
+    padding: 18px;
+  }
+
   .subscription-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1239,15 +1414,32 @@
   .subscription-card-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .panel {
+    padding: 22px;
+  }
+
+  .detail-grid {
+    gap: 18px;
+  }
 }
 
-@media (max-width: 1100px) {
+@container (max-width: 950px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .detail-header {
-    flex-wrap: wrap;
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .client-identity {
+    flex: initial;
+  }
+
+  .header-actions {
+    justify-content: flex-start;
   }
 
   .subscription-status-summary {
@@ -1255,69 +1447,201 @@
   }
 }
 
-@media (max-width: 850px) {
+@container (max-width: 800px) {
   .detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .origin-panel {
     flex-direction: column;
-    align-items: flex-start;
-  }
+    align-items: stretch;
 
-  .subscriptions-header {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-}
+    > div {
+      flex: initial;
+    }
 
-@media (max-width: 700px) {
-  .detail-header {
-    align-items: flex-start;
-    flex-direction: column;
-
-    h2 {
-      font-size: 24px;
+    > a {
+      width: 100%;
     }
   }
 
-  .avatar {
-    width: 58px;
-    height: 58px;
-    font-size: 25px;
+  .subscriptions-header {
+    flex-direction: column;
+    align-items: stretch;
+
+    > div:first-child {
+      flex: initial;
+    }
   }
 
-  .stats {
+  .subscriptions-header-actions {
+    width: 100%;
+  }
+}
+
+// ==========================================
+// RESPONSIVE — SMARTPHONES
+// ==========================================
+
+@container (max-width: 600px) {
+  .back-link {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+
+  .detail-header {
+    gap: 18px;
+    margin-bottom: 22px;
+
+    h2 {
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+  }
+
+  .client-identity {
+    align-items: flex-start;
     gap: 12px;
   }
 
-  .stat-card {
-    padding: 16px;
+  .avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    font-size: 24px;
   }
 
-  .panel {
-    padding: 20px;
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.1px;
+  }
+
+  .client-meta {
+    gap: 8px;
+    font-size: 11px;
+  }
+
+  .header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    > button {
+      width: 100%;
+      padding: 10px;
+      font-size: 12px;
+    }
+
+    > .primary-btn {
+      grid-column: 1 / -1;
+      font-size: 14px;
+    }
+
+    > button:only-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .stats {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    padding: 14px 12px;
+
+    span {
+      font-size: 12px;
+    }
+
+    strong {
+      font-size: 24px;
+      margin: 9px 0 6px;
+    }
+
+    small {
+      font-size: 10px;
+    }
   }
 
   .tabs {
-    gap: 20px;
-    padding: 0 16px;
+    gap: 18px;
+    padding: 0 14px;
+    margin-bottom: 18px;
+
+    button {
+      min-height: 50px;
+      padding: 15px 2px;
+      font-size: 13px;
+    }
+  }
+
+  .detail-grid {
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .panel {
+    padding: 18px;
+
+    h3 {
+      font-size: 16px;
+      margin-bottom: 18px;
+    }
+  }
+
+  .info-field {
+    gap: 6px;
+    padding: 13px 0;
+
+    span {
+      font-size: 12px;
+    }
+
+    strong {
+      font-size: 14px;
+    }
+  }
+
+  .field {
+    margin-bottom: 18px;
+
+    input,
+    select,
+    textarea {
+      min-height: 46px;
+      padding: 12px;
+      font-size: 16px;
+    }
   }
 
   .field-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-bottom: 18px;
   }
 
   .form-actions {
-    flex-direction: column-reverse;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 18px;
 
     button {
       width: 100%;
     }
   }
 
-  .modal {
-    padding: 24px;
+  .notes-panel {
+    margin-bottom: 16px;
+  }
+
+  .origin-panel {
+    gap: 14px;
+
+    h3 {
+      margin-bottom: 8px;
+    }
   }
 
   .client-subscriptions {
@@ -1325,127 +1649,361 @@
   }
 
   .subscriptions-header {
+    gap: 14px;
+
     h3 {
-      font-size: 20px;
+      font-size: 21px;
     }
   }
 
   .subscriptions-header-actions {
-    width: 100%;
-
-    button {
-      flex: 1;
-    }
-  }
-
-  .subscription-stats {
-    gap: 12px;
-  }
-
-  .subscription-stat {
-    padding: 16px;
-    gap: 12px;
-  }
-
-  .subscription-stat-icon {
-    width: 28px;
-    height: 28px;
-    font-size: 15px;
-  }
-
-  .subscription-status-summary {
-    gap: 10px;
-  }
-
-  .subscription-status-item {
-    padding: 12px;
-  }
-
-  .subscriptions-list-panel {
-    padding: 16px;
-  }
-
-  .subscriptions-list-header {
-    align-items: flex-start;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
 
     button {
       width: 100%;
     }
   }
 
-  .client-subscription-card {
-    padding: 16px;
+  .subscription-stats {
+    gap: 10px;
   }
 
-  .subscription-card-details {
+  .subscription-stat {
+    padding: 14px 12px;
+    gap: 10px;
+
+    > strong {
+      font-size: 22px;
+    }
+
+    > small {
+      font-size: 10px;
+    }
+
+    .next-billing-value {
+      font-size: 18px;
+    }
+  }
+
+  .subscription-stat-top {
+    gap: 6px;
+
+    > span:first-child {
+      font-size: 11px;
+    }
+  }
+
+  .subscription-stat-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-size: 14px;
+  }
+
+  .subscription-info,
+  .subscription-warning {
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .subscription-status-summary {
+    gap: 8px;
+  }
+
+  .subscription-status-item {
+    gap: 7px;
+    padding: 12px 10px;
+
+    > span:not(.subscription-dot) {
+      font-size: 11px;
+    }
+
+    strong {
+      font-size: 17px;
+    }
+  }
+
+  .subscriptions-list-panel {
     padding: 14px;
-    gap: 18px 12px;
+  }
+
+  .subscriptions-list-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    h3 {
+      margin-bottom: 6px;
+    }
+
+    button {
+      width: 100%;
+    }
+  }
+
+  .client-subscriptions-list {
+    gap: 12px;
+  }
+
+  .client-subscription-card {
+    padding: 14px;
   }
 
   .subscription-card-header {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
     margin-bottom: 16px;
+  }
+
+  .subscription-identity {
+    flex: initial;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .subscription-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    font-size: 20px;
   }
 
   .subscription-card-status {
     flex-direction: row;
     align-items: center;
     flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .subscription-card-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
+    padding: 12px;
+  }
+
+  .subscription-detail {
+    gap: 6px;
+
+    > strong {
+      font-size: 13px;
+
+      small {
+        display: block;
+        margin-top: 3px;
+      }
+    }
   }
 
   .subscription-card-footer {
     align-items: flex-start;
     flex-direction: column;
-  }
-}
-
-@media (max-width: 420px) {
-  .stats,
-  .subscription-stats {
-    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 14px;
   }
 
-  .subscriptions-header-actions {
-    flex-direction: column;
-
-    button {
-      width: 100%;
-    }
+  .subscription-contract-meta {
+    gap: 6px 12px;
   }
 
-  .subscription-status-item {
-    gap: 6px;
-    padding: 10px;
-
-    > span:not(.subscription-dot) {
-      font-size: 11px;
-    }
+  .subscription-annual-value {
+    font-size: 13px;
   }
 
-  .subscription-card-details {
-    grid-template-columns: 1fr;
-  }
+  .subscription-notes {
+    margin-top: 12px;
+    padding-top: 6px;
 
-  .subscription-icon {
-    width: 38px;
-    height: 38px;
-    font-size: 19px;
-  }
-
-  .subscription-identity-text {
-    h4 {
-      font-size: 14px;
+    p {
+      padding: 10px;
     }
   }
 
   .subscriptions-empty {
-    padding: 30px 12px;
+    padding: 30px 14px;
 
     button {
       width: 100%;
-      white-space: normal;
     }
+  }
+
+  .empty-state {
+    padding: 40px 18px;
+
+    h3 {
+      font-size: 17px;
+    }
+
+    p {
+      font-size: 13px;
+    }
+  }
+
+  .error-message,
+  .success-message {
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+}
+
+// ==========================================
+// RESPONSIVE — PETITS SMARTPHONES
+// ==========================================
+
+@container (max-width: 350px) {
+  .detail-header {
+    h2 {
+      font-size: 22px;
+    }
+  }
+
+  .avatar {
+    width: 46px;
+    height: 46px;
+    font-size: 21px;
+  }
+
+  .header-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats,
+  .subscription-stats {
+    gap: 8px;
+  }
+
+  .stat-card,
+  .subscription-stat {
+    padding: 12px 10px;
+  }
+
+  .stat-card {
+    strong {
+      font-size: 21px;
+    }
+  }
+
+  .subscription-stat {
+    > strong {
+      font-size: 20px;
+    }
+
+    .next-billing-value {
+      font-size: 16px;
+    }
+  }
+
+  .subscription-stat-icon {
+    display: none;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .subscriptions-list-panel {
+    padding: 10px;
+  }
+
+  .client-subscription-card {
+    padding: 12px;
+  }
+
+  .subscription-card-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .subscription-status-item {
+    padding: 10px 8px;
+    gap: 5px;
+
+    strong {
+      font-size: 15px;
+    }
+  }
+
+  .subscription-dot {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+@container (max-width: 290px) {
+  .stats,
+  .subscription-stats,
+  .subscription-status-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-card {
+    strong {
+      font-size: 24px;
+    }
+  }
+
+  .panel {
+    padding: 12px;
+  }
+}
+
+// ==========================================
+// RESPONSIVE — MODALES
+// ==========================================
+
+@media (max-width: 600px) {
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .modal {
+    max-height: calc(100dvh - 24px);
+    padding: 22px;
+    border-radius: 12px;
+
+    h3 {
+      font-size: 20px;
+    }
+
+    p {
+      font-size: 13px;
+    }
+  }
+
+  .modal-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 20px;
+
+    button {
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: 360px) {
+  .modal-overlay {
+    padding: 8px;
+  }
+
+  .modal {
+    padding: 18px;
+    max-height: calc(100dvh - 16px);
+  }
+}
+
+@media (max-height: 500px) {
+  .modal-overlay {
+    padding: 10px;
+  }
+
+  .modal {
+    max-height: calc(100dvh - 20px);
+    padding: 18px;
   }
 }
 

@@ -1,34 +1,83 @@
-
 $navy: #111d35;
 $accent: #15b8a6;
+$accent-dark: #087f73;
 $muted: #8190a6;
+$text: #17243b;
+$border: #e2e8f0;
+$surface: #ffffff;
+$surface-light: #f8fafc;
+
+// ==========================================
+// STRUCTURE GENERALE
+// ==========================================
+
+:host {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+
+  container-type: inline-size;
+}
+
+.follow-ups-page {
+  width: 100%;
+  max-width: 1600px;
+  min-width: 0;
+
+  margin: 0 auto;
+  padding-bottom: 30px;
+
+  overflow-wrap: anywhere;
+}
+
+// ==========================================
+// EN-TETE
+// ==========================================
 
 .page-heading {
   margin-bottom: 30px;
 
   h1 {
-    color: $navy;
-    font-size: 32px;
     margin: 8px 0;
+
+    color: $navy;
+
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: -0.8px;
   }
 
   p {
-    color: $muted;
     margin: 0;
+
+    color: $muted;
+
+    font-size: 14px;
+    line-height: 1.5;
   }
 }
 
 .eyebrow {
-  color: $accent;
+  color: $accent-dark;
+
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 2px;
 }
 
+// ==========================================
+// STATISTIQUES
+// ==========================================
+
 .stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
   gap: 20px;
+
   margin-bottom: 30px;
 }
 
@@ -36,29 +85,44 @@ $muted: #8190a6;
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  min-width: 0;
+
   padding: 24px;
-  border-radius: 14px;
+
+  background: $surface;
+
+  border: 1px solid $border;
   border-left: 4px solid;
-  background: white;
+  border-radius: 14px;
+
+  box-shadow: 0 4px 20px #17243b08;
 
   span {
     color: #64748b;
+
     font-size: 14px;
     font-weight: 600;
+    line-height: 1.4;
   }
 
   strong {
-    font-size: 36px;
     color: $navy;
+
+    font-size: 36px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
   }
 
   small {
+    color: #64748b;
+
     font-size: 12px;
-    color: $muted;
+    line-height: 1.5;
   }
 
   &.overdue {
-    border-color: #ef4444;
+    border-left-color: #ef4444;
 
     strong {
       color: #dc2626;
@@ -66,19 +130,576 @@ $muted: #8190a6;
   }
 
   &.today {
-    border-color: #f59e0b;
+    border-left-color: #f59e0b;
+
+    strong {
+      color: #a16207;
+    }
   }
 
   &.upcoming {
-    border-color: $accent;
+    border-left-color: $accent;
+
+    strong {
+      color: $accent-dark;
+    }
   }
 }
 
-.follow-up-section {
-  background: white;
-  border-radius: 14px;
+// ==========================================
+// BOUTONS COMMUNS
+// ==========================================
+
+.primary-btn,
+.secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+
+  padding: 11px 15px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  text-align: center;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent-dark;
+    outline-offset: 3px;
+  }
+}
+
+.primary-btn {
+  background: $accent;
+  color: $navy;
+
+  border-color: $accent;
+
+  &:hover:not(:disabled) {
+    background: #10a998;
+    border-color: #10a998;
+  }
+}
+
+.secondary-btn {
+  background: $surface;
+  color: $navy;
+
+  border-color: #dfe6ef;
+
+  &:hover:not(:disabled) {
+    background: $surface-light;
+    border-color: #cbd5e1;
+  }
+}
+
+// ==========================================
+// CALENDRIER
+// ==========================================
+
+.calendar-panel {
+  width: 100%;
+  min-width: 0;
+
   padding: 24px;
   margin-bottom: 24px;
+
+  background: $surface;
+
+  border: 1px solid $border;
+  border-radius: 14px;
+
+  box-shadow: 0 4px 20px #17243b08;
+}
+
+// ==========================================
+// EN-TETE DU CALENDRIER
+// ==========================================
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+
+  margin-bottom: 24px;
+
+  h2 {
+    margin: 0 0 6px;
+
+    color: $navy;
+
+    font-size: 19px;
+    line-height: 1.4;
+  }
+
+  p {
+    margin: 0;
+
+    color: #64748b;
+
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
+.calendar-heading {
+  flex: 1 1 220px;
+
+  min-width: 0;
+}
+
+// ==========================================
+// NAVIGATION DU CALENDRIER
+// ==========================================
+
+.calendar-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  min-width: 0;
+}
+
+.month-label {
+  min-width: 140px;
+
+  color: $navy;
+
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.calendar-btn {
+  display: grid;
+  place-items: center;
+
+  width: 40px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  padding: 0;
+
+  background: $surface;
+  color: $navy;
+
+  border: 1px solid #dfe6ef;
+  border-radius: 8px;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+
+  &:hover {
+    background: #f0fdfa;
+    color: $accent-dark;
+
+    border-color: $accent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent-dark;
+    outline-offset: 2px;
+  }
+}
+
+// ==========================================
+// GRILLE DU CALENDRIER
+// ==========================================
+
+.calendar-scroll {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.calendar-grid {
+  display: grid;
+
+  grid-template-columns:
+    repeat(7, minmax(0, 1fr));
+
+  gap: 1px;
+
+  width: 100%;
+  min-width: 0;
+
+  background: $border;
+
+  border: 1px solid $border;
+  border-radius: 10px;
+
+  overflow: hidden;
+}
+
+// ==========================================
+// JOURS DE LA SEMAINE
+// ==========================================
+
+.weekday {
+  min-width: 0;
+
+  padding: 14px 5px;
+
+  background: $surface-light;
+  color: #64748b;
+
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+
+  text-align: center;
+}
+
+.weekday-desktop {
+  display: inline;
+}
+
+.weekday-mobile {
+  display: none;
+}
+
+// ==========================================
+// JOURNEES DU CALENDRIER
+// ==========================================
+
+.calendar-day {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 110px;
+
+  padding: 8px;
+
+  background: $surface;
+
+  border: 0;
+
+  font: inherit;
+  text-align: left;
+
+  cursor: pointer;
+
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: #f0fdfa;
+  }
+
+  &:focus-visible {
+    z-index: 1;
+
+    outline: 2px solid $accent-dark;
+    outline-offset: -3px;
+  }
+
+  &.outside-month {
+    background: $surface-light;
+
+    .day-number {
+      color: #94a3b8;
+    }
+  }
+
+  &.current-day {
+    .day-number {
+      background: $accent;
+      color: $navy;
+    }
+  }
+
+  &.selected-day {
+    background: #e0f5f1;
+
+    box-shadow: inset 0 0 0 2px $accent;
+  }
+}
+
+.day-number {
+  display: grid;
+  place-items: center;
+
+  width: 27px;
+  height: 27px;
+
+  flex-shrink: 0;
+
+  color: $navy;
+
+  border-radius: 50%;
+
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+
+  font-variant-numeric: tabular-nums;
+}
+
+// ==========================================
+// EVENEMENTS SUR ORDINATEUR
+// ==========================================
+
+.desktop-events {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  width: 100%;
+  min-width: 0;
+}
+
+.calendar-event {
+  display: block;
+
+  min-width: 0;
+  max-width: 100%;
+
+  padding: 5px 6px;
+
+  background: #dff5ef;
+  color: $accent-dark;
+
+  border-left: 3px solid $accent;
+  border-radius: 4px;
+
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &.event-overdue {
+    background: #fee2e2;
+    color: #b91c1c;
+
+    border-color: #ef4444;
+  }
+
+  &.event-today {
+    background: #fef3c7;
+    color: #a16207;
+
+    border-color: #f59e0b;
+  }
+}
+
+.more-events {
+  padding: 3px;
+
+  color: #64748b;
+
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+// ==========================================
+// COMPTEUR MOBILE
+// ==========================================
+
+.mobile-event-count {
+  display: none;
+
+  min-width: 20px;
+  max-width: 100%;
+  min-height: 20px;
+
+  padding: 3px 4px;
+
+  background: #dff5ef;
+  color: $accent-dark;
+
+  border-radius: 6px;
+
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+
+  &.event-overdue {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  &.event-today {
+    background: #fef3c7;
+    color: #a16207;
+  }
+}
+
+// ==========================================
+// LEGENDE
+// ==========================================
+
+.calendar-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+
+  margin-top: 18px;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    color: #64748b;
+
+    font-size: 12px;
+    line-height: 1.4;
+  }
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  &.red {
+    background: #ef4444;
+  }
+
+  &.orange {
+    background: #f59e0b;
+  }
+
+  &.green {
+    background: $accent;
+  }
+}
+
+.calendar-mobile-help {
+  display: none;
+
+  margin: 14px 0 0;
+
+  color: #64748b;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+// ==========================================
+// JOUR SELECTIONNE
+// ==========================================
+
+.selected-day-panel {
+  min-width: 0;
+
+  margin-top: 24px;
+  padding-top: 20px;
+
+  border-top: 1px solid $border;
+}
+
+.selected-day-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  margin-bottom: 16px;
+
+  > div {
+    flex: 1 1 180px;
+
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 6px 0 0;
+
+    color: $navy;
+
+    font-size: 17px;
+    line-height: 1.4;
+
+    text-transform: capitalize;
+  }
+}
+
+.selected-day-label {
+  color: $accent-dark;
+
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.selected-day-count {
+  padding: 7px 10px;
+
+  background: #e8f8f5;
+  color: $accent-dark;
+
+  border-radius: 7px;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+// ==========================================
+// SECTIONS DES RELANCES
+// ==========================================
+
+.follow-up-section {
+  width: 100%;
+  min-width: 0;
+
+  padding: 24px;
+  margin-bottom: 24px;
+
+  background: $surface;
+
+  border: 1px solid $border;
+  border-radius: 14px;
+
   box-shadow: 0 4px 20px #17243b08;
 }
 
@@ -86,18 +707,29 @@ $muted: #8190a6;
   display: flex;
   align-items: center;
   gap: 10px;
+
+  min-width: 0;
+
   margin-bottom: 15px;
 
   h2 {
+    min-width: 0;
+
     margin: 0;
-    font-size: 18px;
+
     color: $navy;
+
+    font-size: 18px;
+    line-height: 1.4;
   }
 }
 
 .indicator {
   width: 10px;
   height: 10px;
+
+  flex-shrink: 0;
+
   border-radius: 50%;
 
   &.overdue {
@@ -114,19 +746,33 @@ $muted: #8190a6;
 }
 
 .count {
+  flex-shrink: 0;
+
+  padding: 5px 9px;
+
   background: #edf1f7;
   color: #64748b;
-  padding: 5px 9px;
+
   border-radius: 8px;
+
   font-size: 12px;
   font-weight: 700;
 }
+
+// ==========================================
+// LIGNES DES RELANCES
+// ==========================================
 
 .follow-up-row {
   display: flex;
   align-items: center;
   gap: 18px;
+
+  width: 100%;
+  min-width: 0;
+
   padding: 20px 0;
+
   border-bottom: 1px solid #edf1f7;
 
   &:last-child {
@@ -135,391 +781,980 @@ $muted: #8190a6;
 }
 
 .prospect-avatar {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
   background: #e0f5f1;
-  color: #087f73;
+  color: $accent-dark;
+
+  border-radius: 12px;
+
+  font-size: 16px;
   font-weight: 800;
 }
 
 .prospect-info {
   display: flex;
-  flex: 1;
-  min-width: 0;
   flex-direction: column;
   gap: 5px;
 
+  flex: 1 1 160px;
+
+  min-width: 0;
+
   a {
     color: $navy;
-    text-decoration: none;
+
+    font-size: 14px;
     font-weight: 700;
+    line-height: 1.5;
+
+    text-decoration: none;
+
     overflow-wrap: anywhere;
 
     &:hover {
-      color: #087f73;
+      color: $accent-dark;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $accent-dark;
+      outline-offset: 3px;
     }
   }
 
   small {
-    color: $muted;
+    color: #64748b;
+
     font-size: 12px;
+    line-height: 1.5;
+
     overflow-wrap: anywhere;
   }
 }
+
+// ==========================================
+// DATE DE RELANCE
+// ==========================================
 
 .date-info {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: 140px;
+
+  flex: 0 1 150px;
+
+  min-width: 120px;
 
   span {
+    color: #64748b;
+
     font-size: 11px;
-    color: $muted;
+    line-height: 1.4;
   }
 
   strong {
     color: $navy;
+
     font-size: 13px;
+    line-height: 1.5;
   }
 }
+
+// ==========================================
+// ACTIONS DES RELANCES
+// ==========================================
 
 .actions {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
+
+  min-width: 0;
 }
 
-.primary-btn,
-.secondary-btn {
-  padding: 11px 15px;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
+// ==========================================
+// ETATS VIDES
+// ==========================================
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+.empty-state {
+  width: 100%;
+  min-width: 0;
+
+  margin: 0;
+  padding: 25px;
+
+  background: $surface-light;
+  color: #64748b;
+
+  border: 1px dashed $border;
+  border-radius: 10px;
+
+  font-size: 13px;
+  line-height: 1.6;
+
+  text-align: center;
+}
+
+// ==========================================
+// CHARGEMENT
+// ==========================================
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+
+  padding: 50px 20px;
+
+  background: $surface;
+  color: #64748b;
+
+  border: 1px solid $border;
+  border-radius: 12px;
+
+  text-align: center;
+
+  p {
+    margin: 0;
   }
 }
 
-.primary-btn {
-  background: $accent;
-  color: $navy;
-  border: 1px solid $accent;
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+
+  border: 3px solid $border;
+  border-top-color: $accent;
+  border-radius: 50%;
+
+  animation: spin 0.8s linear infinite;
 }
 
-.secondary-btn {
-  background: white;
-  color: $navy;
-  border: 1px solid #dfe6ef;
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-.empty-state {
-  padding: 25px;
-  text-align: center;
-  color: $muted;
+// ==========================================
+// MESSAGES D'ERREUR
+// ==========================================
+
+.error-message {
+  min-width: 0;
+
+  margin: 0 0 20px;
+  padding: 14px 16px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+
   font-size: 13px;
-  background: #f8fafc;
-  border-radius: 10px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
 }
+
+// ==========================================
+// MODALE DE REPORT
+// ==========================================
 
 .modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+
+  z-index: 1500;
+
   display: grid;
   place-items: center;
+
   padding: 20px;
+
   background: #111d3570;
+
   backdrop-filter: blur(4px);
+
+  overscroll-behavior: contain;
 }
 
 .modal {
   width: 100%;
   max-width: 420px;
+  min-width: 0;
+
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+
   padding: 30px;
-  background: white;
+
+  overflow-y: auto;
+
+  background: $surface;
+
+  border: 1px solid $border;
   border-radius: 16px;
 
+  box-shadow: 0 20px 70px #111d3530;
+
+  overflow-wrap: anywhere;
+
   h2 {
-    margin-top: 0;
+    margin: 0 0 8px;
+
     color: $navy;
+
+    font-size: 22px;
+    line-height: 1.4;
   }
 
-  p {
-    color: $muted;
+  .modal-prospect-name {
+    margin: 0;
+
+    color: #64748b;
+
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   label {
     display: block;
-    margin: 20px 0 8px;
+
+    margin: 22px 0 8px;
+
+    color: $navy;
+
     font-size: 13px;
     font-weight: 700;
-    color: $navy;
   }
 
   input {
+    display: block;
+
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 46px;
+
     padding: 12px;
+
+    background: $surface;
+    color: $navy;
+
     border: 1px solid #dfe6ef;
     border-radius: 8px;
-    font: inherit;
+
+    font-family: inherit;
+    font-size: 14px;
+
+    &:focus {
+      outline: 2px solid $accent-dark;
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      background: $surface-light;
+
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
   }
 
   .actions {
-    justify-content: flex-end;
     margin-top: 25px;
   }
-}
 
-.error-message {
-  color: #dc2626;
-  font-size: 13px;
-}
-
-@media (max-width: 950px) {
-  .follow-up-row {
-    flex-wrap: wrap;
+  .error-message {
+    margin: 16px 0 0;
   }
 }
 
-@media (max-width: 650px) {
+.modal-icon {
+  display: grid;
+  place-items: center;
+
+  width: 52px;
+  height: 52px;
+
+  margin-bottom: 18px;
+
+  background: #e0f5f1;
+  color: $accent-dark;
+
+  border-radius: 14px;
+}
+
+// ==========================================
+// RESPONSIVE - ECRANS INTERMEDIAIRES
+// ==========================================
+
+@container (max-width: 1100px) {
+
   .stats {
-    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .stat-card {
+    padding: 20px;
+
+    strong {
+      font-size: 32px;
+    }
+  }
+
+  .calendar-panel,
+  .follow-up-section {
+    padding: 20px;
+  }
+
+  .follow-up-row {
+    gap: 14px;
+  }
+
+  .calendar-day {
+    min-height: 100px;
+
+    padding: 6px;
+  }
+
+}
+
+// ==========================================
+// RESPONSIVE - TABLETTES
+// ==========================================
+
+@container (max-width: 850px) {
+
+  .calendar-header {
+    flex-direction: column;
+    align-items: stretch;
+
+    gap: 16px;
+  }
+
+  .calendar-heading {
+    flex: none;
+  }
+
+  .calendar-navigation {
+    justify-content: flex-start;
+  }
+
+  .follow-up-row {
+    display: grid;
+
+    grid-template-columns:
+      44px
+      minmax(0, 1fr)
+      minmax(0, 150px);
+
+    align-items: center;
+    gap: 14px;
+  }
+
+  .date-info {
+    min-width: 0;
   }
 
   .follow-up-row .actions {
+    grid-column: 2 / -1;
+  }
+
+  .weekday {
+    font-size: 11px;
+  }
+
+}
+
+// ==========================================
+// RESPONSIVE - CALENDRIER COMPACT
+// ==========================================
+
+@container (max-width: 700px) {
+
+  .calendar-grid {
+    grid-template-columns:
+      repeat(7, minmax(0, 1fr));
+
+    min-width: 0;
+  }
+
+  .weekday-desktop {
+    display: none;
+  }
+
+  .weekday-mobile {
+    display: inline;
+  }
+
+  .weekday {
+    padding: 12px 2px;
+
+    font-size: 12px;
+  }
+
+  .calendar-day {
+    align-items: center;
+
+    gap: 5px;
+
+    min-height: 68px;
+
+    padding: 6px 2px;
+  }
+
+  .desktop-events {
+    display: none;
+  }
+
+  .mobile-event-count {
+    display: grid;
+    place-items: center;
+  }
+
+  .calendar-mobile-help {
+    display: block;
+  }
+
+}
+
+// ==========================================
+// RESPONSIVE - SMARTPHONES
+// ==========================================
+
+@container (max-width: 600px) {
+
+  // EN-TETE
+
+  .follow-ups-page {
+    padding-bottom: 20px;
+  }
+
+  .page-heading {
+    margin-bottom: 20px;
+
+    h1 {
+      font-size: 26px;
+      letter-spacing: -0.5px;
+    }
+
+    p {
+      font-size: 13px;
+    }
+  }
+
+  .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+  }
+
+  // STATISTIQUES
+
+  .stats {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+
+    gap: 8px;
+
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    gap: 8px;
+
+    padding: 14px 10px;
+
+    border-left-width: 3px;
+    border-radius: 10px;
+
+    span {
+      font-size: 11px;
+    }
+
+    strong {
+      font-size: 27px;
+    }
+
+    small {
+      display: none;
+    }
+  }
+
+  // CALENDRIER
+
+  .calendar-panel {
+    padding: 14px;
+    margin-bottom: 20px;
+
+    border-radius: 12px;
+  }
+
+  .calendar-header {
+    gap: 16px;
+
+    margin-bottom: 16px;
+
+    h2 {
+      font-size: 17px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  // NAVIGATION
+
+  .calendar-navigation {
+    display: grid;
+
+    grid-template-columns:
+      44px
+      minmax(0, 1fr)
+      44px;
+
+    gap: 8px;
+
     width: 100%;
   }
 
-  .follow-up-section {
-    padding: 16px;
-  }
-}
-
-
-
-.calendar-panel {
-  background: white;
-  padding: 24px;
-  border-radius: 14px;
-  margin-bottom: 24px;
-  box-shadow: 0 4px 20px #17243b08;
-}
-
-.calendar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 20px;
-  margin-bottom: 24px;
-
-  h2 {
-    margin: 0 0 6px;
-    color: $navy;
-    font-size: 19px;
+  .calendar-btn {
+    width: 44px;
+    height: 44px;
   }
 
-  p {
-    margin: 0;
-    color: $muted;
-    font-size: 13px;
-  }
-}
+  .month-label {
+    min-width: 0;
 
-.calendar-navigation {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-
-  strong {
-    min-width: 140px;
-    text-align: center;
-    text-transform: capitalize;
-    color: $navy;
-    font-size: 14px;
-  }
-}
-
-.calendar-btn {
-  width: 34px;
-  height: 34px;
-  border: 1px solid #dfe6ef;
-  border-radius: 8px;
-  background: white;
-  color: $navy;
-  font-size: 24px;
-  cursor: pointer;
-
-  &:hover {
-    border-color: $accent;
-    color: #087f73;
-  }
-}
-
-.calendar-scroll {
-  overflow-x: auto;
-}
-
-.calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  min-width: 650px;
-  gap: 1px;
-  background: #e2e8f0;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.weekday {
-  padding: 14px 5px;
-  background: #f8fafc;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #64748b;
-}
-
-.calendar-day {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 5px;
-  min-height: 110px;
-  min-width: 0;
-  padding: 8px;
-  background: white;
-  border: 0;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover {
-    background: #f0fdfa;
+    font-size: 15px;
   }
 
-  &.outside-month {
-    background: #f8fafc;
+  .today-btn {
+    grid-column: 1 / -1;
 
-    .day-number {
-      color: #b8c2d0;
-    }
+    width: 100%;
   }
 
-  &.current-day {
-    .day-number {
-      background: $accent;
-      color: $navy;
-    }
+  // GRILLE
+
+  .calendar-grid {
+    gap: 1px;
+
+    border-radius: 8px;
   }
 
-  &.selected-day {
-    background: #e0f5f1;
-    box-shadow: inset 0 0 0 2px $accent;
-  }
-}
+  .weekday {
+    padding: 10px 1px;
 
-.day-number {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 700;
-  color: $navy;
-}
-
-.calendar-event {
-  display: block;
-  padding: 5px 6px;
-  background: #dff5ef;
-  color: #087f73;
-  border-left: 3px solid $accent;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  &.event-overdue {
-    background: #fee2e2;
-    color: #b91c1c;
-    border-color: #ef4444;
+    font-size: 11px;
   }
 
-  &.event-today {
-    background: #fef3c7;
-    color: #a16207;
-    border-color: #f59e0b;
+  .calendar-day {
+    min-height: 62px;
+
+    padding: 5px 1px;
   }
-}
 
-.more-events {
-  font-size: 10px;
-  font-weight: 700;
-  color: $muted;
-  padding: 3px;
-}
+  .day-number {
+    width: 26px;
+    height: 26px;
 
-.calendar-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-  margin-top: 18px;
-
-  span {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    color: #64748b;
     font-size: 12px;
   }
+
+  .mobile-event-count {
+    min-width: 20px;
+    min-height: 19px;
+
+    font-size: 10px;
+  }
+
+  // LEGENDE
+
+  .calendar-legend {
+    justify-content: space-between;
+    gap: 8px;
+
+    margin-top: 14px;
+
+    span {
+      gap: 5px;
+
+      font-size: 10px;
+    }
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+  }
+
+  .calendar-mobile-help {
+    margin-top: 12px;
+
+    font-size: 11px;
+  }
+
+  // JOUR SELECTIONNE
+
+  .selected-day-panel {
+    margin-top: 18px;
+    padding-top: 16px;
+  }
+
+  .selected-day-heading {
+    gap: 8px;
+
+    margin-bottom: 12px;
+
+    h3 {
+      font-size: 15px;
+    }
+  }
+
+  .selected-day-label {
+    font-size: 9px;
+  }
+
+  .selected-day-count {
+    font-size: 11px;
+  }
+
+  // SECTIONS
+
+  .follow-up-section {
+    padding: 14px;
+    margin-bottom: 18px;
+
+    border-radius: 12px;
+  }
+
+  .section-heading {
+    gap: 8px;
+
+    margin-bottom: 14px;
+
+    h2 {
+      font-size: 16px;
+    }
+  }
+
+  // CARTES DE RELANCE
+
+  .follow-up-row {
+    display: grid;
+
+    grid-template-columns:
+      40px
+      minmax(0, 1fr);
+
+    align-items: start;
+    gap: 12px;
+
+    padding: 14px;
+    margin-bottom: 10px;
+
+    background: $surface;
+
+    border: 1px solid $border;
+    border-radius: 10px;
+
+    &:last-child {
+      margin-bottom: 0;
+
+      border-bottom: 1px solid $border;
+    }
+  }
+
+  .prospect-avatar {
+    width: 40px;
+    height: 40px;
+
+    border-radius: 10px;
+
+    font-size: 15px;
+  }
+
+  .prospect-info {
+    gap: 4px;
+
+    a {
+      font-size: 14px;
+    }
+
+    small {
+      font-size: 12px;
+    }
+  }
+
+  // DATE DE RELANCE
+
+  .date-info {
+    grid-column: 1 / -1;
+
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    padding: 10px;
+
+    background: $surface-light;
+
+    border-radius: 7px;
+
+    span {
+      font-size: 11px;
+    }
+
+    strong {
+      font-size: 12px;
+    }
+  }
+
+  // ACTIONS
+
+  .follow-up-row .actions {
+    display: grid;
+
+    grid-column: 1 / -1;
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap: 8px;
+
+    width: 100%;
+
+    padding-top: 10px;
+
+    border-top: 1px solid #edf1f7;
+
+    button {
+      width: 100%;
+      min-height: 44px;
+
+      padding: 10px 8px;
+
+      font-size: 12px;
+    }
+  }
+
+  .empty-state {
+    padding: 20px 12px;
+
+    font-size: 12px;
+  }
+
+  .loading-state {
+    padding: 35px 16px;
+  }
+
+  .error-message {
+    padding: 12px;
+
+    font-size: 12px;
+  }
+
 }
 
-.legend-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
+// ==========================================
+// RESPONSIVE - PETITS SMARTPHONES
+// ==========================================
 
-  &.red {
-    background: #ef4444;
+@container (max-width: 350px) {
+
+  .stats {
+    gap: 6px;
   }
 
-  &.orange {
-    background: #f59e0b;
+  .stat-card {
+    gap: 6px;
+
+    padding: 12px 7px;
+
+    span {
+      font-size: 10px;
+    }
+
+    strong {
+      font-size: 24px;
+    }
   }
 
-  &.green {
-    background: $accent;
+  .calendar-panel,
+  .follow-up-section {
+    padding: 10px;
   }
-}
 
-.selected-day-panel {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid #e2e8f0;
-
-  h3 {
-    color: $navy;
+  .calendar-header h2 {
     font-size: 16px;
-    text-transform: capitalize;
   }
+
+  .calendar-day {
+    min-height: 58px;
+
+    gap: 4px;
+  }
+
+  .day-number {
+    width: 23px;
+    height: 23px;
+
+    font-size: 11px;
+  }
+
+  .mobile-event-count {
+    min-width: 18px;
+    min-height: 18px;
+
+    font-size: 9px;
+  }
+
+  .calendar-legend {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+
+  .follow-up-row {
+    padding: 12px;
+
+    grid-template-columns:
+      34px
+      minmax(0, 1fr);
+  }
+
+  .prospect-avatar {
+    width: 34px;
+    height: 34px;
+
+    font-size: 13px;
+  }
+
+  .follow-up-row .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
 }
 
-@media (max-width: 650px) {
-  .calendar-panel {
-    padding: 16px;
+// ==========================================
+// RESPONSIVE - CONTENEURS TRES ETROITS
+// ==========================================
+
+@container (max-width: 280px) {
+
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
   }
+
+  .stat-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .calendar-panel {
+    padding: 8px;
+  }
+
+}
+
+// ==========================================
+// RESPONSIVE - MODALE
+// ==========================================
+
+@media (max-width: 600px) {
+
+  .modal-overlay {
+    padding: 12px;
+  }
+
+  .modal {
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+
+    padding: 22px;
+
+    border-radius: 14px;
+
+    h2 {
+      font-size: 20px;
+    }
+
+    input {
+      font-size: 16px;
+    }
+
+    .actions {
+      display: grid;
+
+      grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+      gap: 10px;
+
+      button {
+        width: 100%;
+        min-height: 44px;
+
+        padding-inline: 8px;
+      }
+    }
+  }
+
+  .modal-icon {
+    width: 46px;
+    height: 46px;
+
+    margin-bottom: 14px;
+  }
+
+}
+
+@media (max-width: 350px) {
+
+  .modal-overlay {
+    padding: 8px;
+  }
+
+  .modal {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+
+    padding: 18px;
+
+    .actions {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+}
+
+// ==========================================
+// REDUCTION DES ANIMATIONS
+// ==========================================
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
 }

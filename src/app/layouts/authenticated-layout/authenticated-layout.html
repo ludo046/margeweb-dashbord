@@ -1,0 +1,714 @@
+
+@if (isAuthenticated()) {
+
+  <div
+    class="app-layout"
+    [attr.inert]="logoutConfirmationOpen() ? '' : null"
+  >
+
+    <!-- ========================================== -->
+    <!-- BARRE SUPÉRIEURE MOBILE                    -->
+    <!-- ========================================== -->
+
+    <header class="mobile-header">
+
+      <button
+        type="button"
+        class="mobile-menu-toggle"
+        (click)="toggleMobileMenu()"
+        [attr.aria-expanded]="mobileMenuOpen()"
+        [attr.aria-label]="mobileMenuOpen()
+          ? 'Fermer le menu'
+          : 'Ouvrir le menu'"
+        aria-controls="main-sidebar"
+      >
+        <span
+          class="hamburger"
+          [class.is-open]="mobileMenuOpen()"
+          aria-hidden="true"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </button>
+
+      <a
+        class="mobile-brand"
+        routerLink="/"
+        (click)="closeMobileMenu()"
+      >
+        <span class="brand-icon">M</span>
+
+        <div>
+          <strong>MargeWeb</strong>
+          <small>CRM</small>
+        </div>
+      </a>
+
+      <div class="mobile-header-actions">
+
+        <a
+          class="mobile-notification"
+          routerLink="/follow-ups"
+          aria-label="Relances"
+        >
+          <span aria-hidden="true">⏰</span>
+
+          @if (urgentFollowUpCount() > 0) {
+            <span class="mobile-notification-count">
+              {{ urgentFollowUpCount() }}
+            </span>
+          }
+        </a>
+
+        <a
+          class="mobile-notification"
+          routerLink="/messaging"
+          aria-label="Messagerie"
+        >
+          <span aria-hidden="true">📨</span>
+
+          @if (unreadEmailCount() > 0) {
+            <span class="mobile-notification-count">
+              {{ unreadEmailCount() }}
+            </span>
+          }
+        </a>
+
+      </div>
+
+    </header>
+
+    <!-- ========================================== -->
+    <!-- FOND DU MENU MOBILE                        -->
+    <!-- ========================================== -->
+
+    @if (mobileMenuOpen()) {
+
+      <div
+        class="sidebar-overlay"
+        (click)="closeMobileMenu()"
+        aria-hidden="true"
+      ></div>
+
+    }
+
+    <!-- ========================================== -->
+    <!-- BARRE LATÉRALE                             -->
+    <!-- ========================================== -->
+
+    <aside
+      id="main-sidebar"
+      class="sidebar"
+      [class.mobile-open]="mobileMenuOpen()"
+    >
+
+      <div class="sidebar-header">
+
+        <a
+          class="brand"
+          routerLink="/"
+          (click)="closeMobileMenu()"
+        >
+          <span class="brand-icon">M</span>
+
+          <div>
+            <strong>MargeWeb</strong>
+            <small>CRM</small>
+          </div>
+        </a>
+
+        <button
+          type="button"
+          class="sidebar-close"
+          (click)="closeMobileMenu()"
+          aria-label="Fermer le menu"
+        >
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+
+      </div>
+
+      <!-- ======================================== -->
+      <!-- NAVIGATION PRINCIPALE                    -->
+      <!-- ======================================== -->
+
+      <nav
+        class="navigation"
+        aria-label="Navigation principale"
+      >
+
+        <a
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">📅</span>
+            <span class="nav-label">Tableau de bord</span>
+          </span>
+        </a>
+
+        <a
+          routerLink="/prospects"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">♟️</span>
+            <span class="nav-label">Prospects</span>
+          </span>
+        </a>
+
+        <a
+          routerLink="/pipeline"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">📊</span>
+            <span class="nav-label">Pipeline</span>
+          </span>
+        </a>
+
+        <a
+          routerLink="/follow-ups"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">⏰</span>
+            <span class="nav-label">Relances</span>
+          </span>
+
+          @if (urgentFollowUpCount() > 0) {
+            <span class="notification-count">
+              {{ urgentFollowUpCount() }}
+            </span>
+          }
+        </a>
+
+        <a
+          routerLink="/messaging"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">📨</span>
+            <span class="nav-label">Messagerie</span>
+          </span>
+
+          @if (unreadEmailCount() > 0) {
+            <span class="notification-count">
+              {{ unreadEmailCount() }}
+            </span>
+          }
+        </a>
+
+        <a
+          routerLink="/clients"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">🤝</span>
+            <span class="nav-label">Clients</span>
+          </span>
+        </a>
+
+        <a
+          routerLink="/subscriptions"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">🔄</span>
+            <span class="nav-label">Abonnements</span>
+          </span>
+        </a>
+
+        <a
+          routerLink="/quotes"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+        >
+          <span class="nav-link-content">
+            <span class="icon" aria-hidden="true">📄</span>
+            <span class="nav-label">Devis</span>
+          </span>
+        </a>
+
+      </nav>
+
+      <!-- ======================================== -->
+      <!-- PROFIL UTILISATEUR                       -->
+      <!-- ======================================== -->
+
+      <div class="sidebar-footer">
+
+        <div class="sidebar-account">
+
+          <div class="account-profile">
+
+            <div
+              class="account-avatar"
+              aria-hidden="true"
+            >
+              {{ userInitials() || 'U' }}
+            </div>
+
+            <div class="account-information">
+
+              <strong
+                class="account-name"
+                [attr.title]="userName()"
+              >
+                {{ userName() }}
+              </strong>
+
+              <span class="account-role">
+                {{ userRoleLabel() }}
+              </span>
+
+            </div>
+
+          </div>
+
+          <div
+            class="account-email"
+            [attr.title]="userEmail()"
+          >
+            {{ userEmail() }}
+          </div>
+
+          <button
+            type="button"
+            class="logout-button"
+            (click)="openLogoutConfirmation()"
+            [disabled]="!canLogout()"
+            aria-haspopup="dialog"
+          >
+
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M10 17l5-5-5-5"
+              ></path>
+
+              <path
+                d="M15 12H3"
+              ></path>
+
+              <path
+                d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"
+              ></path>
+            </svg>
+
+            <span>Se déconnecter</span>
+
+          </button>
+
+        </div>
+
+        <div class="sidebar-version">
+          MargeWeb CRM · v1.0
+        </div>
+
+      </div>
+
+    </aside>
+
+    <!-- ========================================== -->
+    <!-- CONTENU PRINCIPAL                          -->
+    <!-- ========================================== -->
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+
+  </div>
+
+  <!-- ============================================ -->
+  <!-- CONFIRMATION DE DÉCONNEXION                  -->
+  <!-- ============================================ -->
+
+  @if (logoutConfirmationOpen()) {
+
+    <div
+      class="logout-modal-overlay"
+      (click)="closeLogoutConfirmation()"
+    >
+
+      <section
+        class="logout-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="logout-modal-title"
+        aria-describedby="logout-modal-description"
+        [attr.aria-busy]="logoutLoading()"
+        (click)="$event.stopPropagation()"
+      >
+
+        <!-- EN-TÊTE -->
+
+        <div class="logout-modal-header">
+
+          <div
+            class="logout-modal-icon"
+            aria-hidden="true"
+          >
+
+            <svg
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M10 17l5-5-5-5"></path>
+              <path d="M15 12H3"></path>
+
+              <path
+                d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"
+              ></path>
+            </svg>
+
+          </div>
+
+          <button
+            type="button"
+            class="logout-modal-close"
+            (click)="closeLogoutConfirmation()"
+            [disabled]="logoutLoading()"
+            aria-label="Fermer la confirmation"
+          >
+
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+
+          </button>
+
+        </div>
+
+        <!-- CONTENU -->
+
+        <div class="logout-modal-body">
+
+          <span class="logout-modal-eyebrow">
+            ESPACE UTILISATEUR
+          </span>
+
+          <h2 id="logout-modal-title">
+            Se déconnecter ?
+          </h2>
+
+          <p id="logout-modal-description">
+            Vous allez quitter votre espace MargeWeb CRM.
+            Vous devrez vous reconnecter pour accéder
+            à votre activité.
+          </p>
+
+          <div class="logout-warning">
+
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M10.3 3.9 2.2 18a2 2 0 0 0 1.7 3h16.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"
+              ></path>
+
+              <path d="M12 9v4"></path>
+              <path d="M12 17h.01"></path>
+            </svg>
+
+            <div>
+
+              <strong>
+                Modifications non enregistrées
+              </strong>
+
+              <p>
+                Pensez à enregistrer votre travail
+                avant de vous déconnecter.
+              </p>
+
+            </div>
+
+          </div>
+
+          <!-- ERREUR DE DÉCONNEXION -->
+
+          @if (logoutError()) {
+
+            <div
+              class="logout-error"
+              role="alert"
+            >
+
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 8v4"></path>
+                <path d="M12 16h.01"></path>
+              </svg>
+
+              <span>
+                {{ logoutError() }}
+              </span>
+
+            </div>
+
+          }
+
+        </div>
+
+        <!-- ACTIONS -->
+
+        <div class="logout-modal-actions">
+
+          <button
+            type="button"
+            class="logout-cancel-button"
+            (click)="closeLogoutConfirmation()"
+            [disabled]="logoutLoading()"
+          >
+            Annuler
+          </button>
+
+          <button
+            type="button"
+            class="logout-confirm-button"
+            (click)="confirmLogout()"
+            [disabled]="!canLogout()"
+          >
+
+            @if (logoutLoading()) {
+
+              <span
+                class="logout-spinner"
+                aria-hidden="true"
+              ></span>
+
+              <span>
+                Déconnexion...
+              </span>
+
+            } @else {
+
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10 17l5-5-5-5"></path>
+                <path d="M15 12H3"></path>
+
+                <path
+                  d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"
+                ></path>
+              </svg>
+
+              <span>
+                Se déconnecter
+              </span>
+
+            }
+
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+
+} @else {
+
+  <!-- ============================================ -->
+  <!-- TRANSITION DE SESSION                        -->
+  <!-- ============================================ -->
+
+  <div class="session-transition">
+
+    <div class="session-transition-card">
+
+      <div class="session-transition-brand">
+
+        <span class="brand-icon">M</span>
+
+        <strong>MargeWeb CRM</strong>
+
+      </div>
+
+      @if (sessionRedirectError()) {
+
+        <div class="session-transition-icon is-warning">
+
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 8v4"></path>
+            <path d="M12 16h.01"></path>
+          </svg>
+
+        </div>
+
+        <h2>Connexion requise</h2>
+
+        <p role="alert">
+          {{ sessionRedirectError() }}
+        </p>
+
+        <button
+          type="button"
+          class="session-retry-button"
+          (click)="retryLoginRedirect()"
+        >
+          Retour à la connexion
+        </button>
+
+      } @else {
+
+        <div
+          class="session-transition-status"
+          role="status"
+          aria-live="polite"
+        >
+
+          <span
+            class="session-spinner"
+            aria-hidden="true"
+          ></span>
+
+          <h2>
+
+            @if (sessionExpired()) {
+
+              Votre session a expiré
+
+            } @else if (sessionRedirecting()) {
+
+              Déconnexion en cours
+
+            } @else {
+
+              Vérification de votre session
+
+            }
+
+          </h2>
+
+          <p>
+            {{ sessionTransitionMessage() }}
+          </p>
+
+        </div>
+
+      }
+
+      <div class="session-transition-security">
+
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect
+            x="3"
+            y="11"
+            width="18"
+            height="11"
+            rx="2"
+          ></rect>
+
+          <path
+            d="M7 11V7a5 5 0 0 1 10 0v4"
+          ></path>
+        </svg>
+
+        <span>Espace privé sécurisé</span>
+
+      </div>
+
+    </div>
+
+  </div>
+
+}

@@ -2,17 +2,22 @@ const { DataTypes, QueryTypes } = require('sequelize');
 
 const sequelize = require('../config/database');
 
-// Liste des migrations dans leur ordre d'exécution
+// ==========================================
+// LISTE DES MIGRATIONS
+// ==========================================
 
 const migrations = [
   require('./000-initial-schema'),
   require('./001-client-relations'),
   require('./002-subscriptions'),
   require('./003-quotes'),
-  require('./004-company-settings')
+  require('./004-company-settings'),
+  require('./005-authentication')
 ];
 
-// Table de suivi des migrations
+// ==========================================
+// TABLE DE SUIVI DES MIGRATIONS
+// ==========================================
 
 const Migration = sequelize.define('Migration', {
 
@@ -35,7 +40,9 @@ const Migration = sequelize.define('Migration', {
 
 });
 
-// Exécution des migrations
+// ==========================================
+// EXÉCUTION DES MIGRATIONS
+// ==========================================
 
 async function runMigrations() {
 

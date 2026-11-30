@@ -10,6 +10,7 @@ const Quote = require('./quote.model');
 const QuoteItem = require('./quote-item.model');
 const QuoteSequence = require('./quote-sequence.model');
 const CompanySettings = require('./company-settings.model');
+const User = require('./user.model');
 
 // ==========================================
 // PROSPECTS / INTERACTIONS
@@ -246,5 +247,6 @@ module.exports = {
   Quote,
   QuoteItem,
   QuoteSequence,
-  CompanySettings
+  CompanySettings,
+  User
 };

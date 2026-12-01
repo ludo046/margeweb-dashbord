@@ -1,9 +1,20 @@
+
 const {
   sequelize,
   Prospect,
   Interaction,
   Client
 } = require('../models');
+
+const { Transaction } = require('sequelize');
+
+const contactService = require(
+  '../services/prospect-contact.service'
+);
+
+// ==========================================
+// CONSTANTES
+// ==========================================
 
 const allowedFields = [
   'name',
@@ -17,8 +28,32 @@ const allowedFields = [
   'creationQuote',
   'monthlySubscription',
   'firstContact',
-  'nextFollowUp'
+  'nextFollowUp',
+  'lostReason',
+  'doNotContact'
 ];
+
+const allowedStatuses = [
+  'À contacter',
+  'Contacté',
+  'À relancer',
+  'En discussion',
+  'Client',
+  'Perdu'
+];
+
+const allowedLostReasons = [
+  'Budget insuffisant',
+  'Pas intéressé',
+  'Prestataire existant',
+  'Projet abandonné',
+  'Absence de réponse',
+  'Autre'
+];
+
+const transactionOptions = {
+  type: Transaction.TYPES.IMMEDIATE
+};
 
 // ==========================================
 // VALIDATION ET NETTOYAGE
@@ -34,6 +69,23 @@ function isValidBody(body) {
 
 }
 
+function isValidOptionalEmail(email) {
+
+  if (typeof email !== 'string') {
+    return false;
+  }
+
+  if (/[\x00-\x1F\x7F]/.test(email)) {
+    return false;
+  }
+
+  return (
+    email.trim() === '' ||
+    contactService.isValidEmail(email)
+  );
+
+}
+
 function sanitizeData(body) {
 
   const data = {};
@@ -41,9 +93,7 @@ function sanitizeData(body) {
   for (const field of allowedFields) {
 
     if (Object.hasOwn(body, field)) {
-
       data[field] = body[field];
-
     }
 
   }
@@ -52,24 +102,637 @@ function sanitizeData(body) {
     'firstContact',
     'nextFollowUp',
     'creationQuote',
-    'monthlySubscription'
+    'monthlySubscription',
+    'lostReason'
   ]) {
 
     if (data[field] === '') {
-
       data[field] = null;
-
     }
 
   }
 
   if (typeof data.name === 'string') {
-
     data.name = data.name.trim();
+  }
+
+  if (typeof data.email === 'string') {
+
+    data.email =
+      contactService.normalizeEmail(data.email);
+
+  }
+
+  if (typeof data.lostReason === 'string') {
+
+    data.lostReason =
+      data.lostReason.trim() || null;
 
   }
 
   return data;
+
+}
+
+// ==========================================
+// GESTION DES RÉSULTATS ET ERREURS
+// ==========================================
+
+function failure(status, message, extra = {}) {
+
+  return {
+    status,
+    message,
+    ...extra
+  };
+
+}
+
+function sendResult(res, result) {
+
+  if (result.status === 204) {
+    return res.status(204).send();
+  }
+
+  if (result.status >= 400) {
+
+    return res.status(result.status).json({
+
+      message: result.message,
+
+      ...(result.code
+        ? { code: result.code }
+        : {}),
+
+      ...(result.clientId != null
+        ? { clientId: result.clientId }
+        : {})
+
+    });
+
+  }
+
+  return res.status(result.status).json(
+    result.prospect
+  );
+
+}
+
+function handleError(error, res, next) {
+
+  if (
+    error.status === 409 &&
+    [
+      'CONTACT_BLOCKED',
+      'PROSPECT_LOST'
+    ].includes(error.code)
+  ) {
+
+    return res.status(409).json({
+      message: error.message,
+      code: error.code
+    });
+
+  }
+
+  if (
+    error.status === 400 &&
+    error.code === 'INVALID_RECIPIENT'
+  ) {
+
+    return res.status(400).json({
+      message: error.message,
+      code: error.code
+    });
+
+  }
+
+  if (
+    error.original?.code === 'SQLITE_BUSY' ||
+    error.parent?.code === 'SQLITE_BUSY'
+  ) {
+
+    return res.status(503).json({
+      message:
+        'La base de données est occupée. Réessaie dans quelques instants.'
+    });
+
+  }
+
+  return next(error);
+
+}
+
+// ==========================================
+// RÈGLES MÉTIER
+// ==========================================
+
+function applyCommercialRules(
+  data,
+  prospect = null
+) {
+
+  const previousStatus =
+    prospect?.status ?? null;
+
+  const nextStatus =
+    Object.hasOwn(data, 'status')
+      ? data.status
+      : prospect?.status ?? 'À contacter';
+
+  if (!allowedStatuses.includes(nextStatus)) {
+
+    return failure(
+      400,
+      'Le statut commercial est invalide.'
+    );
+
+  }
+
+  // Validation centralisée des adresses.
+
+  if (
+    Object.hasOwn(data, 'email') &&
+    !isValidOptionalEmail(data.email)
+  ) {
+
+    return failure(
+      400,
+      'L’adresse e-mail est invalide.',
+      { code: 'INVALID_RECIPIENT' }
+    );
+
+  }
+
+  // L'opposition doit être un booléen strict.
+
+  if (
+    Object.hasOwn(data, 'doNotContact') &&
+    typeof data.doNotContact !== 'boolean'
+  ) {
+
+    return failure(
+      400,
+      'La valeur de l’opposition à la prospection est invalide.'
+    );
+
+  }
+
+  // Une opposition ne peut pas être levée
+  // depuis un formulaire classique.
+
+  if (
+    prospect?.doNotContact &&
+    data.doNotContact === false
+  ) {
+
+    return failure(
+      409,
+      'Une opposition à la prospection ne peut pas être levée depuis cette fiche.',
+      { code: 'CONTACT_BLOCKED' }
+    );
+
+  }
+
+  if (
+    Object.hasOwn(data, 'lostReason') &&
+    data.lostReason !== null &&
+    !allowedLostReasons.includes(data.lostReason)
+  ) {
+
+    return failure(
+      400,
+      'Le motif de perte est invalide.'
+    );
+
+  }
+
+  const doNotContact =
+    Object.hasOwn(data, 'doNotContact')
+      ? data.doNotContact
+      : prospect?.doNotContact ?? false;
+
+  // ==========================================
+  // PROSPECT PERDU
+  // ==========================================
+
+  if (nextStatus === 'Perdu') {
+
+    const lostReason =
+      Object.hasOwn(data, 'lostReason')
+        ? data.lostReason
+        : prospect?.lostReason ?? null;
+
+    if (!allowedLostReasons.includes(lostReason)) {
+
+      return failure(
+        400,
+        'Un motif de perte est obligatoire.'
+      );
+
+    }
+
+    data.lostReason = lostReason;
+
+    data.lostAt =
+      previousStatus === 'Perdu' && prospect?.lostAt
+        ? prospect.lostAt
+        : new Date();
+
+    data.nextFollowUp = null;
+
+  } else {
+
+    // ========================================
+    // RÉACTIVATION
+    // ========================================
+
+    if (
+      Object.hasOwn(data, 'lostReason') &&
+      data.lostReason !== null
+    ) {
+
+      return failure(
+        400,
+        'Un motif de perte ne peut être renseigné que pour un prospect perdu.'
+      );
+
+    }
+
+    data.lostReason = null;
+    data.lostAt = null;
+
+  }
+
+  if (doNotContact) {
+    data.nextFollowUp = null;
+  }
+
+  return null;
+
+}
+
+// ==========================================
+// HISTORIQUE COMMERCIAL
+// ==========================================
+
+async function addHistory(
+  prospectId,
+  type,
+  subject,
+  content,
+  transaction
+) {
+
+  return Interaction.create({
+
+    prospectId,
+    type,
+    subject,
+    content
+
+  }, { transaction });
+
+}
+
+async function recordChanges(
+  previous,
+  prospect,
+  transaction
+) {
+
+  // Changement de statut.
+
+  if (previous.status !== prospect.status) {
+
+    let content =
+      'Statut commercial mis à jour.';
+
+    if (prospect.status === 'Perdu') {
+
+      content =
+        `Prospect perdu. Motif : ${prospect.lostReason}.`;
+
+    } else if (previous.status === 'Perdu') {
+
+      content =
+        'Prospect réactivé manuellement.' +
+        ` Ancien motif de perte : ${previous.lostReason || 'Non renseigné'}.`;
+
+    }
+
+    await addHistory(
+
+      prospect.id,
+
+      'status_change',
+
+      `${previous.status} → ${prospect.status}`,
+
+      content,
+
+      transaction
+
+    );
+
+  }
+
+  // Modification du motif de perte.
+
+  if (
+    previous.status === 'Perdu' &&
+    prospect.status === 'Perdu' &&
+    previous.lostReason !== prospect.lostReason
+  ) {
+
+    await addHistory(
+
+      prospect.id,
+
+      'note',
+
+      'Motif de perte modifié',
+
+      `${previous.lostReason || 'Non renseigné'} → ${prospect.lostReason}`,
+
+      transaction
+
+    );
+
+  }
+
+  // Opposition à la prospection.
+
+  if (
+    !previous.doNotContact &&
+    prospect.doNotContact
+  ) {
+
+    await addHistory(
+
+      prospect.id,
+
+      'note',
+
+      'Prospection bloquée',
+
+      'Ce prospect ne doit plus être contacté à des fins commerciales.',
+
+      transaction
+
+    );
+
+  }
+
+  // Modification de la date de relance.
+
+  const previousFollowUp =
+    previous.nextFollowUp || null;
+
+  const currentFollowUp =
+    prospect.nextFollowUp || null;
+
+  if (previousFollowUp !== currentFollowUp) {
+
+    let subject;
+    let content;
+
+    if (!previousFollowUp && currentFollowUp) {
+
+      subject = 'Relance programmée';
+
+      content =
+        `Nouvelle relance prévue le ${currentFollowUp}.`;
+
+    } else if (
+      previousFollowUp &&
+      currentFollowUp
+    ) {
+
+      subject = 'Relance reportée';
+
+      content =
+        `Date modifiée : ${previousFollowUp} → ${currentFollowUp}.`;
+
+    } else {
+
+      subject = 'Relance retirée';
+
+      content =
+        `La relance prévue le ${previousFollowUp} a été retirée.`;
+
+      if (prospect.status === 'Perdu') {
+
+        content +=
+          ' Motif : prospect perdu.';
+
+      } else if (prospect.doNotContact) {
+
+        content +=
+          ' Motif : opposition à la prospection.';
+
+      }
+
+    }
+
+    await addHistory(
+
+      prospect.id,
+
+      'follow_up',
+
+      subject,
+
+      content,
+
+      transaction
+
+    );
+
+  }
+
+}
+
+// ==========================================
+// ANNULATION DES RELANCES DES DOUBLONS
+// ==========================================
+
+async function clearDuplicateFollowUps({
+
+  email,
+
+  excludedProspectId,
+
+  reason,
+
+  transaction
+
+}) {
+
+  const address =
+    contactService.normalizeEmail(email);
+
+  if (!address) {
+    return;
+  }
+
+  const matches =
+    await contactService.findMatchingProspects({
+
+      recipient: address,
+
+      transaction
+
+    });
+
+  for (const match of matches) {
+
+    if (match.id === excludedProspectId) {
+      continue;
+    }
+
+    const duplicate = await Prospect.findByPk(
+
+      match.id,
+
+      { transaction }
+
+    );
+
+    if (!duplicate?.nextFollowUp) {
+      continue;
+    }
+
+    const previousDate =
+      duplicate.nextFollowUp;
+
+    await duplicate.update({
+
+      nextFollowUp: null
+
+    }, { transaction });
+
+    await addHistory(
+
+      duplicate.id,
+
+      'follow_up',
+
+      'Relance annulée automatiquement',
+
+      `La relance prévue le ${previousDate} a été annulée. Motif : ${reason}.`,
+
+      transaction
+
+    );
+
+  }
+
+}
+
+// ==========================================
+// ENREGISTREMENT DURABLE DES OPPOSITIONS
+// ==========================================
+
+async function persistSuppression({
+
+  prospect,
+
+  previousEmail = null,
+
+  transaction
+
+}) {
+
+  if (!prospect.doNotContact) {
+    return;
+  }
+
+  const addresses = new Set([
+
+    contactService.normalizeEmail(previousEmail),
+
+    contactService.normalizeEmail(prospect.email)
+
+  ]);
+
+  addresses.delete('');
+
+  for (const email of addresses) {
+
+    await contactService.registerSuppression({
+
+      email,
+
+      transaction
+
+    });
+
+    await clearDuplicateFollowUps({
+
+      email,
+
+      excludedProspectId: prospect.id,
+
+      reason:
+        'Opposition à la prospection sur cette adresse e-mail',
+
+      transaction
+
+    });
+
+  }
+
+}
+
+// ==========================================
+// PROTECTION DES RELANCES
+// ==========================================
+
+async function enforceFollowUpProtection(
+  prospect,
+  transaction
+) {
+
+  if (!prospect.nextFollowUp) {
+    return;
+  }
+
+  await contactService.assertCanFollowUp(
+
+    prospect,
+
+    transaction
+
+  );
+
+}
+
+// ==========================================
+// PROTECTION DES DOUBLONS PERDUS
+// ==========================================
+
+async function clearLostDuplicates(
+  prospect,
+  transaction
+) {
+
+  if (prospect.status !== 'Perdu') {
+    return;
+  }
+
+  await clearDuplicateFollowUps({
+
+    email: prospect.email,
+
+    excludedProspectId: prospect.id,
+
+    reason:
+      'Un prospect perdu partage cette adresse e-mail',
+
+    transaction
+
+  });
 
 }
 
@@ -87,11 +750,11 @@ exports.findAll = async (req, res, next) => {
 
     });
 
-    res.json(prospects);
+    return res.json(prospects);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -106,26 +769,22 @@ exports.findOne = async (req, res, next) => {
   try {
 
     const prospect = await Prospect.findByPk(
-
       req.params.id
-
     );
 
     if (!prospect) {
 
       return res.status(404).json({
-
         message: 'Prospect introuvable.'
-
       });
 
     }
 
-    res.json(prospect);
+    return res.json(prospect);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -142,9 +801,22 @@ exports.create = async (req, res, next) => {
     if (!isValidBody(req.body)) {
 
       return res.status(400).json({
+        message:
+          'Les données du prospect sont invalides.'
+      });
 
-        message: 'Les données du prospect sont invalides.'
+    }
 
+    // Vérifier l'adresse brute avant nettoyage.
+
+    if (
+      Object.hasOwn(req.body, 'email') &&
+      !isValidOptionalEmail(req.body.email)
+    ) {
+
+      return res.status(400).json({
+        message: 'L’adresse e-mail est invalide.',
+        code: 'INVALID_RECIPIENT'
       });
 
     }
@@ -157,33 +829,115 @@ exports.create = async (req, res, next) => {
     ) {
 
       return res.status(400).json({
-
-        message: 'Le nom du prospect est obligatoire.'
-
+        message:
+          'Le nom du prospect est obligatoire.'
       });
 
     }
-
-    // Interdire la création directe au statut Client
 
     if (data.status === 'Client') {
 
       return res.status(409).json({
-
         message:
           'Un prospect doit être converti pour devenir client.'
-
       });
 
     }
 
-    const prospect = await Prospect.create(data);
+    const validationError =
+      applyCommercialRules(data);
 
-    res.status(201).json(prospect);
+    if (validationError) {
+
+      return sendResult(res, validationError);
+
+    }
+
+    const prospect = await sequelize.transaction(
+
+      transactionOptions,
+
+      async transaction => {
+
+        const created = await Prospect.create(
+
+          data,
+
+          { transaction }
+
+        );
+
+        await persistSuppression({
+
+          prospect: created,
+
+          transaction
+
+        });
+
+        await enforceFollowUpProtection(
+
+          created,
+
+          transaction
+
+        );
+
+        await clearLostDuplicates(
+
+          created,
+
+          transaction
+
+        );
+
+        if (created.status === 'Perdu') {
+
+          await addHistory(
+
+            created.id,
+
+            'status_change',
+
+            'Prospect créé au statut Perdu',
+
+            `Motif : ${created.lostReason}.`,
+
+            transaction
+
+          );
+
+        }
+
+        if (created.doNotContact) {
+
+          await addHistory(
+
+            created.id,
+
+            'note',
+
+            'Prospection bloquée',
+
+            'Ce prospect ne doit pas être contacté à des fins commerciales.',
+
+            transaction
+
+          );
+
+        }
+
+        return created;
+
+      }
+
+    );
+
+    return res.status(201).json(prospect);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -200,14 +954,29 @@ exports.update = async (req, res, next) => {
     if (!isValidBody(req.body)) {
 
       return res.status(400).json({
+        message:
+          'Les données du prospect sont invalides.'
+      });
 
-        message: 'Les données du prospect sont invalides.'
+    }
 
+    // Vérifier l'adresse brute avant nettoyage.
+
+    if (
+      Object.hasOwn(req.body, 'email') &&
+      !isValidOptionalEmail(req.body.email)
+    ) {
+
+      return res.status(400).json({
+        message: 'L’adresse e-mail est invalide.',
+        code: 'INVALID_RECIPIENT'
       });
 
     }
 
     const result = await sequelize.transaction(
+
+      transactionOptions,
 
       async transaction => {
 
@@ -221,75 +990,50 @@ exports.update = async (req, res, next) => {
 
         if (!prospect) {
 
-          return {
-
-            status: 404,
-
-            message: 'Prospect introuvable.'
-
-          };
+          return failure(
+            404,
+            'Prospect introuvable.'
+          );
 
         }
 
         const linkedClient = await Client.findOne({
 
           where: {
-
             prospectId: prospect.id
-
           },
 
           transaction
 
         });
 
-        // ====================================
-        // PROTECTION DES PROSPECTS CONVERTIS
-        // ====================================
-
-        // Dès qu'un client est associé au prospect,
-        // aucune modification n'est autorisée.
-        //
-        // La fiche prospect devient une archive
-        // de la relation commerciale initiale.
-
         if (linkedClient) {
 
-          return {
+          return failure(
 
-            status: 409,
+            409,
 
-            message:
-              'Ce prospect a été converti en client. Sa fiche est désormais en lecture seule. Utilise la fiche client pour modifier ses informations.',
+            'Ce prospect a été converti en client. Sa fiche est désormais en lecture seule. Utilise la fiche client pour modifier ses informations.',
 
-            clientId: linkedClient.id
+            { clientId: linkedClient.id }
 
-          };
+          );
 
         }
-
-        const previousStatus = prospect.status;
-
-        const previousFollowUp = prospect.nextFollowUp;
 
         const changes = sanitizeData(req.body);
 
-        // Vérifier qu'au moins un champ est modifiable
-
         if (Object.keys(changes).length === 0) {
 
-          return {
+          return failure(
 
-            status: 400,
+            400,
 
-            message:
-              'Aucune information modifiable n’a été fournie.'
+            'Aucune information modifiable n’a été fournie.'
 
-          };
+          );
 
         }
-
-        // Vérifier le nom si celui-ci est modifié
 
         if (
           Object.hasOwn(changes, 'name') &&
@@ -299,33 +1043,58 @@ exports.update = async (req, res, next) => {
           )
         ) {
 
-          return {
+          return failure(
 
-            status: 400,
+            400,
 
-            message:
-              'Le nom du prospect est obligatoire.'
+            'Le nom du prospect est obligatoire.'
 
-          };
+          );
 
         }
 
-        // Interdire le passage manuel au statut Client
-
         if (
           changes.status === 'Client' &&
-          previousStatus !== 'Client'
+          prospect.status !== 'Client'
         ) {
 
-          return {
+          return failure(
 
-            status: 409,
+            409,
 
-            message:
-              'Utilise la conversion en client pour modifier ce statut.'
+            'Utilise la conversion en client pour modifier ce statut.'
 
-          };
+          );
 
+        }
+
+        const previous = {
+
+          email: prospect.email,
+
+          status: prospect.status,
+
+          nextFollowUp: prospect.nextFollowUp,
+
+          lostReason: prospect.lostReason,
+
+          lostAt: prospect.lostAt,
+
+          doNotContact: prospect.doNotContact
+
+        };
+
+        const validationError =
+          applyCommercialRules(
+
+            changes,
+
+            prospect
+
+          );
+
+        if (validationError) {
+          return validationError;
         }
 
         await prospect.update(
@@ -336,94 +1105,46 @@ exports.update = async (req, res, next) => {
 
         );
 
-        // ====================================
-        // HISTORIQUE DES CHANGEMENTS DE STATUT
-        // ====================================
+        // Conserver l'ancienne adresse même
+        // lorsque l'opposition vient d'être activée.
 
-        if (previousStatus !== prospect.status) {
+        await persistSuppression({
 
-          await Interaction.create({
+          prospect,
 
-            prospectId: prospect.id,
+          previousEmail: prospect.doNotContact
+            ? previous.email
+            : null,
 
-            type: 'status_change',
+          transaction
 
-            subject:
-              `${previousStatus} → ${prospect.status}`,
+        });
 
-            content:
-              'Statut commercial mis à jour.'
+        await enforceFollowUpProtection(
 
-          }, { transaction });
+          prospect,
 
-        }
+          transaction
 
-        // ====================================
-        // HISTORIQUE DES DATES DE RELANCE
-        // ====================================
+        );
 
-        const previousFollowUpTime = previousFollowUp
+        await clearLostDuplicates(
 
-          ? new Date(previousFollowUp).getTime()
+          prospect,
 
-          : null;
+          transaction
 
-        const currentFollowUpTime = prospect.nextFollowUp
+        );
 
-          ? new Date(prospect.nextFollowUp).getTime()
+        await recordChanges(
 
-          : null;
+          previous,
 
-        if (
-          previousFollowUpTime !== currentFollowUpTime
-        ) {
+          prospect,
 
-          let subject;
+          transaction
 
-          let content;
-
-          if (
-            !previousFollowUp &&
-            prospect.nextFollowUp
-          ) {
-
-            subject = 'Relance programmée';
-
-            content =
-              `Nouvelle relance prévue le ${prospect.nextFollowUp}.`;
-
-          } else if (
-            previousFollowUp &&
-            prospect.nextFollowUp
-          ) {
-
-            subject = 'Relance reportée';
-
-            content =
-              `Date modifiée : ${previousFollowUp} → ${prospect.nextFollowUp}.`;
-
-          } else {
-
-            subject = 'Relance retirée';
-
-            content =
-              `La relance prévue le ${previousFollowUp} a été retirée.`;
-
-          }
-
-          await Interaction.create({
-
-            prospectId: prospect.id,
-
-            type: 'follow_up',
-
-            subject,
-
-            content
-
-          }, { transaction });
-
-        }
+        );
 
         return {
 
@@ -437,25 +1158,11 @@ exports.update = async (req, res, next) => {
 
     );
 
-    if (result.status !== 200) {
-
-      return res.status(result.status).json({
-
-        message: result.message,
-
-        ...(result.clientId != null
-          ? { clientId: result.clientId }
-          : {})
-
-      });
-
-    }
-
-    res.json(result.prospect);
+    return sendResult(res, result);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -465,11 +1172,17 @@ exports.update = async (req, res, next) => {
 // TERMINER UNE RELANCE
 // ==========================================
 
-exports.completeFollowUp = async (req, res, next) => {
+exports.completeFollowUp = async (
+  req,
+  res,
+  next
+) => {
 
   try {
 
     const result = await sequelize.transaction(
+
+      transactionOptions,
 
       async transaction => {
 
@@ -483,62 +1196,65 @@ exports.completeFollowUp = async (req, res, next) => {
 
         if (!prospect) {
 
-          return {
+          return failure(
 
-            status: 404,
+            404,
 
-            message: 'Prospect introuvable.'
+            'Prospect introuvable.'
 
-          };
+          );
 
         }
 
         const linkedClient = await Client.findOne({
 
           where: {
-
             prospectId: prospect.id
-
           },
 
           transaction
 
         });
 
-        // Interdire les relances de prospection
-        // après la conversion en client
-
         if (linkedClient) {
 
-          return {
+          return failure(
 
-            status: 409,
+            409,
 
-            message:
-              'Ce prospect a été converti en client. Les relances de prospection ne sont plus disponibles.',
+            'Ce prospect a été converti en client. Les relances de prospection ne sont plus disponibles.',
 
-            clientId: linkedClient.id
+            { clientId: linkedClient.id }
 
-          };
+          );
 
         }
+
+        await contactService.assertCanFollowUp(
+
+          prospect,
+
+          transaction
+
+        );
 
         if (!prospect.nextFollowUp) {
 
-          return {
+          return failure(
 
-            status: 409,
+            409,
 
-            message:
-              'Aucune relance programmée.'
+            'Aucune relance programmée.'
 
-          };
+          );
 
         }
 
-        const previousStatus = prospect.status;
+        const previousStatus =
+          prospect.status;
 
-        const previousDate = prospect.nextFollowUp;
+        const previousDate =
+          prospect.nextFollowUp;
 
         const newStatus = [
 
@@ -560,34 +1276,35 @@ exports.completeFollowUp = async (req, res, next) => {
 
         }, { transaction });
 
-        await Interaction.create({
+        await addHistory(
 
-          prospectId: prospect.id,
+          prospect.id,
 
-          type: 'follow_up',
+          'follow_up',
 
-          subject: 'Relance effectuée',
+          'Relance effectuée',
 
-          content:
-            `Relance initialement prévue le ${previousDate}.`
+          `Relance initialement prévue le ${previousDate}.`,
 
-        }, { transaction });
+          transaction
+
+        );
 
         if (previousStatus !== newStatus) {
 
-          await Interaction.create({
+          await addHistory(
 
-            prospectId: prospect.id,
+            prospect.id,
 
-            type: 'status_change',
+            'status_change',
 
-            subject:
-              `${previousStatus} → ${newStatus}`,
+            `${previousStatus} → ${newStatus}`,
 
-            content:
-              'Statut mis à jour après une relance.'
+            'Statut mis à jour après une relance.',
 
-          }, { transaction });
+            transaction
+
+          );
 
         }
 
@@ -603,25 +1320,11 @@ exports.completeFollowUp = async (req, res, next) => {
 
     );
 
-    if (result.status !== 200) {
-
-      return res.status(result.status).json({
-
-        message: result.message,
-
-        ...(result.clientId != null
-          ? { clientId: result.clientId }
-          : {})
-
-      });
-
-    }
-
-    res.json(result.prospect);
+    return sendResult(res, result);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -637,6 +1340,8 @@ exports.remove = async (req, res, next) => {
 
     const result = await sequelize.transaction(
 
+      transactionOptions,
+
       async transaction => {
 
         const prospect = await Prospect.findByPk(
@@ -649,43 +1354,51 @@ exports.remove = async (req, res, next) => {
 
         if (!prospect) {
 
-          return {
+          return failure(
 
-            status: 404,
+            404,
 
-            message: 'Prospect introuvable.'
+            'Prospect introuvable.'
 
-          };
+          );
 
         }
 
         const linkedClient = await Client.findOne({
 
           where: {
-
             prospectId: prospect.id
-
           },
 
           transaction
 
         });
 
-        // Conserver définitivement le prospect
-        // d'origine lorsqu'un client lui est associé
-
         if (linkedClient) {
 
-          return {
+          return failure(
 
-            status: 409,
+            409,
 
-            message:
-              'Impossible de supprimer ce prospect : il a été converti en client. Son historique commercial doit être conservé.',
+            'Impossible de supprimer ce prospect : il a été converti en client. Son historique commercial doit être conservé.',
 
-            clientId: linkedClient.id
+            { clientId: linkedClient.id }
 
-          };
+          );
+
+        }
+
+        if (prospect.doNotContact) {
+
+          return failure(
+
+            409,
+
+            'Ce prospect possède une opposition à la prospection. Sa suppression est bloquée afin de conserver cette information.',
+
+            { code: 'CONTACT_BLOCKED' }
+
+          );
 
         }
 
@@ -705,25 +1418,11 @@ exports.remove = async (req, res, next) => {
 
     );
 
-    if (result.status !== 204) {
-
-      return res.status(result.status).json({
-
-        message: result.message,
-
-        ...(result.clientId != null
-          ? { clientId: result.clientId }
-          : {})
-
-      });
-
-    }
-
-    res.status(204).send();
+    return sendResult(res, result);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 

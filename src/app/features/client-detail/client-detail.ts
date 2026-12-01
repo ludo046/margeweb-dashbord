@@ -293,6 +293,10 @@ export class ClientDetail implements OnInit {
     this.client()?.status === 'Archivé'
   );
 
+  readonly contactBlocked = computed(() =>
+  this.client()?.doNotContact === true
+);
+
   readonly busy = computed(() =>
     this.loading() ||
     this.saving() ||
@@ -335,15 +339,16 @@ export class ClientDetail implements OnInit {
     !this.confirmArchive()
   );
 
-  readonly canSendMail = computed(() =>
-    !this.isNew &&
-    !!this.client()?.email?.trim() &&
-    !this.isArchived() &&
-    !this.busy() &&
-    !this.editing() &&
-    !this.mailOpen() &&
-    !this.confirmArchive()
-  );
+readonly canSendMail = computed(() =>
+  !this.isNew &&
+  !!this.client()?.email?.trim() &&
+  !this.contactBlocked() &&
+  !this.isArchived() &&
+  !this.busy() &&
+  !this.editing() &&
+  !this.mailOpen() &&
+  !this.confirmArchive()
+);
 
   readonly canCreateSubscription = computed(() =>
     !this.isNew &&
@@ -448,7 +453,8 @@ export class ClientDetail implements OnInit {
       siret: '',
       status: 'Actif',
       clientSince: this.localDate(),
-      notes: ''
+      notes: '',
+doNotContact: false
     };
 
   }
@@ -826,7 +832,10 @@ export class ClientDetail implements OnInit {
         status: this.draft.status,
         clientSince:
           this.draft.clientSince || this.localDate(),
-        notes: this.draft.notes ?? ''
+        notes: this.draft.notes ?? '',
+doNotContact:
+  this.client()?.doNotContact === true ||
+  this.draft.doNotContact === true
       };
 
       if (this.isNew) {

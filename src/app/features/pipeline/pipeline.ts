@@ -1,3 +1,4 @@
+
 import {
   Component,
   computed,
@@ -6,6 +7,7 @@ import {
 } from '@angular/core';
 
 import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import {
   CdkDrag,
@@ -112,6 +114,80 @@ export class Pipeline {
   });
 
   // ==========================================
+  // PROTECTION DES CONTACTS
+  // ==========================================
+
+  isContactBlocked(prospect: Prospect): boolean {
+
+    return this.service.isContactBlocked(
+      prospect.id
+    );
+
+  }
+
+  isLost(prospect: Prospect): boolean {
+
+    return prospect.status === 'Perdu';
+
+  }
+
+  // ==========================================
+  // OPPORTUNITES ACTIVES
+  // ==========================================
+
+  readonly activeProspects = computed(() =>
+    this.prospects().filter(prospect =>
+
+      this.isCommercialStatus(prospect.status) &&
+
+      !this.isContactBlocked(prospect)
+
+    )
+  );
+
+  // ==========================================
+  // OPPORTUNITES PERDUES
+  // ==========================================
+
+  readonly lostProspects = computed(() =>
+    this.prospects().filter(
+      prospect => this.isLost(prospect)
+    )
+  );
+
+  readonly lostProspectCount = computed(() =>
+    this.lostProspects().length
+  );
+
+  // ==========================================
+  // CONTACTS PROTEGES
+  // ==========================================
+
+  readonly blockedProspects = computed(() =>
+    this.prospects().filter(
+      prospect => this.isContactBlocked(prospect)
+    )
+  );
+
+  readonly blockedProspectCount = computed(() =>
+    this.blockedProspects().length
+  );
+
+  // Nombre unique de prospects perdus ou bloques.
+  // Evite de compter deux fois un prospect concerne
+  // par les deux situations.
+
+  readonly excludedProspectCount = computed(() =>
+    this.prospects().filter(prospect =>
+
+      this.isLost(prospect) ||
+
+      this.isContactBlocked(prospect)
+
+    ).length
+  );
+
+  // ==========================================
   // CONVERSIONS A FINALISER
   // ==========================================
 
@@ -129,7 +205,7 @@ export class Pipeline {
     this.stages.map(stage => ({
       ...stage,
 
-      prospects: this.prospects().filter(
+      prospects: this.activeProspects().filter(
         prospect => prospect.status === stage.status
       )
     }))
@@ -142,6 +218,75 @@ export class Pipeline {
       0
     )
   );
+
+  // ==========================================
+  // ESTIMATIONS FINANCIERES
+  // ==========================================
+
+  private normalizeAmount(value: unknown): number {
+
+    if (
+      typeof value !== 'number' &&
+      typeof value !== 'string'
+    ) {
+
+      return 0;
+
+    }
+
+    const amount = Number(value);
+
+    return Number.isFinite(amount) && amount >= 0
+      ? amount
+      : 0;
+
+  }
+
+  readonly potentialCreationRevenue = computed(() =>
+    this.activeProspects().reduce(
+      (total, prospect) =>
+
+        total +
+        this.normalizeAmount(
+          prospect.creationQuote
+        ),
+
+      0
+    )
+  );
+
+  readonly potentialMonthlyRevenue = computed(() =>
+    this.activeProspects().reduce(
+      (total, prospect) =>
+
+        total +
+        this.normalizeAmount(
+          prospect.monthlySubscription
+        ),
+
+      0
+    )
+  );
+
+  readonly potentialAnnualRevenue = computed(() =>
+    this.potentialMonthlyRevenue() * 12
+  );
+
+  formatCurrency(amount: number): string {
+
+    return new Intl.NumberFormat('fr-FR', {
+
+      style: 'currency',
+
+      currency: 'EUR',
+
+      minimumFractionDigits: 0,
+
+      maximumFractionDigits: 2
+
+    }).format(amount);
+
+  }
 
   // ==========================================
   // DISPONIBILITE DES ACTIONS
@@ -197,19 +342,29 @@ export class Pipeline {
   canMoveProspect(prospect: Prospect): boolean {
 
     if (this.actionsDisabled()) {
+
       return false;
+
     }
 
-    const current = this.prospects().find(
+    const current = this.activeProspects().find(
       item => item.id === prospect.id
     );
 
     if (!current) {
+
       return false;
+
     }
 
-    return this.isCommercialStatus(
-      current.status
+    return (
+
+      this.isCommercialStatus(current.status) &&
+
+      !this.isLost(current) &&
+
+      !this.isContactBlocked(current)
+
     );
 
   }
@@ -224,15 +379,31 @@ export class Pipeline {
   ): Promise<void> {
 
     if (
-      event.previousContainer === event.container
+
+      this.actionsDisabled() ||
+
+      event.previousContainer === event.container ||
+
+      !event.isPointerOverContainer
+
     ) {
+
       return;
+
     }
 
     const prospect = event.item.data as Prospect;
 
-    if (!prospect) {
+    if (
+
+      !prospect ||
+
+      !this.canMoveProspect(prospect)
+
+    ) {
+
       return;
+
     }
 
     await this.moveProspect(
@@ -251,8 +422,16 @@ export class Pipeline {
     status: string
   ): Promise<void> {
 
-    if (!this.isCommercialStatus(status)) {
+    if (
+
+      !this.isCommercialStatus(status) ||
+
+      !this.canMoveProspect(prospect)
+
+    ) {
+
       return;
+
     }
 
     await this.moveProspect(
@@ -271,41 +450,51 @@ export class Pipeline {
     status: ProspectStatus
   ): Promise<void> {
 
-    // Une seule modification a la fois
+    // Une seule modification a la fois.
 
     if (this.actionsDisabled()) {
+
       return;
+
     }
 
-    // Verification du statut de destination
+    // Verification du statut de destination.
 
     if (!this.isCommercialStatus(status)) {
+
       return;
+
     }
 
-    // Recuperation du prospect actuel
+    // Recuperation du prospect actif.
 
-    const prospect = this.prospects().find(
+    const prospect = this.activeProspects().find(
       item => item.id === prospectId
     );
 
     if (!prospect) {
+
       return;
+
     }
 
-    // Protection des anciens statuts Client
+    // Verification des protections commerciales.
 
-    if (!this.isCommercialStatus(prospect.status)) {
+    if (!this.canMoveProspect(prospect)) {
+
       return;
+
     }
 
-    // Aucun changement necessaire
+    // Aucun changement necessaire.
 
     if (prospect.status === status) {
+
       return;
+
     }
 
-    // Debut de la modification
+    // Debut de la modification.
 
     this.moving.set(true);
 
@@ -324,13 +513,20 @@ export class Pipeline {
 
       console.error(error);
 
-      this.error.set(
-        'Impossible de déplacer le prospect. ' +
-        'Veuillez réessayer.'
-      );
+      const message =
+
+        error instanceof HttpErrorResponse &&
+
+        typeof error.error?.message === 'string'
+
+          ? error.error.message
+
+          : 'Impossible de déplacer le prospect. Veuillez réessayer.';
+
+      this.error.set(message);
 
       // Rechargement des donnees pour eviter
-      // toute incoherence avec le serveur
+      // toute incoherence avec le serveur.
 
       await this.refresh();
 
@@ -365,3 +561,4 @@ export class Pipeline {
   }
 
 }
+

@@ -470,13 +470,25 @@ async function startServer() {
 
   } catch (error) {
 
-    console.error('Erreur de démarrage.', {
+   console.error('Erreur de démarrage.', {
 
-      type: error.name || 'Error',
+  type: error.name || 'Error',
 
-      code: error.code || 'UNKNOWN'
+  code: error.original?.code || error.code || 'UNKNOWN'
 
-    });
+});
+
+if (!IS_PRODUCTION) {
+
+  console.error('Diagnostic SQLite :', {
+
+    message: error.original?.message || error.message,
+
+    sql: error.sql || error.original?.sql || null
+
+  });
+
+}
 
     sessionStore.stopExpiringSessions();
 

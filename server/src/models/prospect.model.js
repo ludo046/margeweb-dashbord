@@ -47,7 +47,8 @@ const Prospect = sequelize.define('Prospect', {
         'Contacté',
         'À relancer',
         'En discussion',
-        'Client'
+        'Client',
+        'Perdu'
       ]]
     }
   },
@@ -86,6 +87,38 @@ const Prospect = sequelize.define('Prospect', {
   nextFollowUp: {
     type: DataTypes.DATEONLY,
     allowNull: true
+  },
+
+  // ==========================================
+  // GESTION DES PROSPECTS PERDUS
+  // ==========================================
+
+  lostReason: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+    defaultValue: null,
+    validate: {
+      isIn: [[
+        'Budget insuffisant',
+        'Pas intéressé',
+        'Prestataire existant',
+        'Projet abandonné',
+        'Absence de réponse',
+        'Autre'
+      ]]
+    }
+  },
+
+  lostAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
+    defaultValue: null
+  },
+
+  doNotContact: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false
   }
 
 }, {

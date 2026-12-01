@@ -10,15 +10,24 @@ import {
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 
-import { Prospect } from '../../../core/services/prospects';
+import {
+  Prospect,
+  ProspectsService
+} from '../../../core/services/prospects';
 
 import {
   Client,
   ClientsService
 } from '../../../core/services/clients';
 
-import { MailService } from '../../../core/services/mail';
+import {
+  MailService,
+  MailInput,
+  MailResponse
+} from '../../../core/services/mail';
+
 import { Email } from '../../../core/services/emails';
 
 import {
@@ -46,9 +55,18 @@ type SaveState =
 })
 export class MailComposer implements OnInit, OnDestroy {
 
+  // ==========================================
+  // SERVICES
+  // ==========================================
+
   private readonly service = inject(MailService);
   private readonly draftsService = inject(DraftsService);
   private readonly clientsService = inject(ClientsService);
+  private readonly prospectsService = inject(ProspectsService);
+
+  // ==========================================
+  // INPUTS ET OUTPUTS
+  // ==========================================
 
   readonly mode = input<MailMode>('prospect');
 
@@ -61,6 +79,10 @@ export class MailComposer implements OnInit, OnDestroy {
   readonly closed = output<void>();
   readonly sent = output<string>();
 
+  // ==========================================
+  // ETATS
+  // ==========================================
+
   readonly sending = signal(false);
   readonly closing = signal(false);
   readonly deleting = signal(false);
@@ -68,6 +90,11 @@ export class MailComposer implements OnInit, OnDestroy {
   readonly sendConfirmed = signal(false);
 
   readonly error = signal<string | null>(null);
+
+  readonly protectionMessage = signal<string | null>(null);
+
+  readonly contactBlocked = signal(false);
+  readonly prospectLost = signal(false);
 
   readonly draftId = signal<number | null>(null);
   readonly saveState = signal<SaveState>('idle');
@@ -86,15 +113,15 @@ export class MailComposer implements OnInit, OnDestroy {
   subject = '';
   content = '';
 
-  // Mode de rédaction
+  // ==========================================
+  // MODE DE REDACTION
+  // ==========================================
 
   readonly effectiveMode = computed<MailMode>(() => {
 
     const draft = this.draft();
 
     if (draft) {
-
-      // Un prospect converti devient un client
 
       if (
         draft.mode === 'prospect' &&
@@ -126,7 +153,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   });
 
-  // Prospect associé
+  // ==========================================
+  // PROSPECT ASSOCIE
+  // ==========================================
 
   readonly effectiveProspectId = computed(() => {
 
@@ -145,7 +174,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   });
 
-  // Client associé
+  // ==========================================
+  // CLIENT ASSOCIE
+  // ==========================================
 
   readonly effectiveClientId = computed(() => {
 
@@ -163,7 +194,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   });
 
-  // Message original
+  // ==========================================
+  // MESSAGE ORIGINAL
+  // ==========================================
 
   readonly effectiveOriginalEmail = computed(() =>
     this.draft()
@@ -171,7 +204,9 @@ export class MailComposer implements OnInit, OnDestroy {
       : this.originalEmail()
   );
 
-  // État du formulaire
+  // ==========================================
+  // ETAT DU FORMULAIRE
+  // ==========================================
 
   readonly busy = computed(() =>
     this.sending() ||
@@ -179,7 +214,24 @@ export class MailComposer implements OnInit, OnDestroy {
     this.deleting()
   );
 
-  // Titre de la fenêtre
+  readonly sendingBlocked = computed(() =>
+    this.contactBlocked() ||
+    this.clientArchived() ||
+    (
+      this.prospectLost() &&
+      this.effectiveMode() !== 'reply'
+    )
+  );
+
+  readonly lostReply = computed(() =>
+    this.prospectLost() &&
+    !this.contactBlocked() &&
+    this.effectiveMode() === 'reply'
+  );
+
+  // ==========================================
+  // TITRE DE LA FENETRE
+  // ==========================================
 
   readonly title = computed(() => {
 
@@ -205,15 +257,15 @@ export class MailComposer implements OnInit, OnDestroy {
 
   });
 
-  // Verrouillage du destinataire
+  // ==========================================
+  // VERROUILLAGE DU DESTINATAIRE
+  // ==========================================
 
   readonly recipientLocked = computed(() =>
     this.effectiveMode() === 'prospect' ||
     this.effectiveMode() === 'client' ||
     this.effectiveMode() === 'reply'
   );
-
-  // État du client
 
   readonly clientArchived = computed(() =>
     this.effectiveMode() === 'client' &&
@@ -223,7 +275,9 @@ export class MailComposer implements OnInit, OnDestroy {
     )
   );
 
-  // Indicateur de sauvegarde
+  // ==========================================
+  // INDICATEUR DE SAUVEGARDE
+  // ==========================================
 
   readonly saveLabel = computed(() => {
 
@@ -261,13 +315,193 @@ export class MailComposer implements OnInit, OnDestroy {
 
   });
 
-  // Initialisation
+  // ==========================================
+  // NORMALISATION DES ADRESSES
+  // ==========================================
+
+  private normalizeEmail(
+    value: string | null | undefined
+  ): string {
+
+    return (value ?? '').trim().toLowerCase();
+
+  }
+
+  // ==========================================
+  // PROTECTIONS COMMERCIALES
+  // ==========================================
+
+  private refreshProtection(): void {
+
+    const recipient = this.normalizeEmail(
+      this.recipient
+    );
+
+    const mode = this.effectiveMode();
+
+    const prospectId = this.effectiveProspectId();
+    const clientId = this.effectiveClientId();
+
+    const prospects = this.prospectsService.prospects();
+
+    const clients = this.clientsService.clients();
+
+    const associatedProspects = prospects.filter(
+      prospect =>
+
+        (
+          this.recipientLocked() &&
+          prospect.id === prospectId
+        ) ||
+
+        (
+          !!recipient &&
+          this.normalizeEmail(prospect.email) === recipient
+        )
+
+    );
+
+    const associatedClients = clients.filter(
+      client =>
+
+        (
+          this.recipientLocked() &&
+          client.id === clientId
+        ) ||
+
+        (
+          !!recipient &&
+          this.normalizeEmail(client.email) === recipient
+        ) ||
+
+        associatedProspects.some(
+          prospect => prospect.id === client.prospectId
+        )
+
+    );
+
+    const directProspect = this.recipientLocked()
+      ? this.prospect()
+      : null;
+
+    const directClient = this.recipientLocked()
+      ? this.client()
+      : null;
+
+    const blocked =
+
+      !!directProspect?.doNotContact ||
+
+      !!directClient?.doNotContact ||
+
+      associatedProspects.some(
+        prospect =>
+
+          prospect.doNotContact ||
+
+          this.prospectsService.isContactBlocked(
+            prospect.id
+          )
+
+      ) ||
+
+      associatedClients.some(
+        client => client.doNotContact
+      );
+
+    const lost =
+
+      directProspect?.status === 'Perdu' ||
+
+      associatedProspects.some(
+        prospect => prospect.status === 'Perdu'
+      ) ||
+
+      prospects.some(
+        prospect =>
+
+          prospect.status === 'Perdu' &&
+
+          associatedClients.some(
+            client => client.prospectId === prospect.id
+          )
+
+      );
+
+    this.contactBlocked.set(blocked);
+    this.prospectLost.set(lost);
+
+    if (blocked) {
+
+      this.protectionMessage.set(
+        'Ce destinataire est protégé contre la prospection. Aucun e-mail ne peut lui être envoyé depuis le CRM.'
+      );
+
+      return;
+
+    }
+
+    if (lost) {
+
+      this.protectionMessage.set(
+        mode === 'reply'
+
+          ? 'Ce prospect est perdu. Seule une réponse manuelle non commerciale est autorisée après confirmation.'
+
+          : 'Ce prospect est perdu. Les nouveaux messages commerciaux sont interdits.'
+      );
+
+      return;
+
+    }
+
+    this.protectionMessage.set(null);
+
+  }
+
+  // ==========================================
+  // CHARGEMENT DES PROTECTIONS
+  // ==========================================
+
+  private async loadProtection(): Promise<void> {
+
+    try {
+
+      await this.prospectsService.loadCommercialData();
+
+      if (!this.destroyed) {
+
+        this.refreshProtection();
+
+      }
+
+    } catch (error) {
+
+      console.error(error);
+
+    }
+
+  }
+
+  // ==========================================
+  // INITIALISATION
+  // ==========================================
 
   ngOnInit(): void {
 
+    this.initializeForm();
+
+    this.refreshProtection();
+
+    void this.loadProtection();
+
+  }
+
+  private initializeForm(): void {
+
     const draft = this.draft();
 
-    // Réouverture d'un brouillon existant
+    // Reouverture d'un brouillon existant
 
     if (draft) {
 
@@ -373,7 +607,7 @@ export class MailComposer implements OnInit, OnDestroy {
 
     }
 
-    // Réponse à un message
+    // Reponse a un message
 
     if (this.mode() === 'reply' && email) {
 
@@ -407,7 +641,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Citation du message original
+  // ==========================================
+  // CITATION DU MESSAGE ORIGINAL
+  // ==========================================
 
   private quoteOriginal(email: Email): string {
 
@@ -427,7 +663,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Données du brouillon
+  // ==========================================
+  // DONNEES DU BROUILLON
+  // ==========================================
 
   private getDraftData(): DraftInput {
 
@@ -449,8 +687,6 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Vérifier si le brouillon contient des données
-
   private hasContent(): boolean {
 
     return Boolean(
@@ -461,7 +697,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Annuler le délai de sauvegarde
+  // ==========================================
+  // SAUVEGARDE AUTOMATIQUE
+  // ==========================================
 
   private clearSaveTimer(): void {
 
@@ -474,8 +712,6 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Déclenchement de la sauvegarde automatique
-
   onFieldChange(): void {
 
     if (
@@ -485,6 +721,8 @@ export class MailComposer implements OnInit, OnDestroy {
     ) {
       return;
     }
+
+    this.refreshProtection();
 
     this.revision++;
 
@@ -502,7 +740,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Une seule sauvegarde simultanée
+  // ==========================================
+  // UNE SEULE SAUVEGARDE SIMULTANEE
+  // ==========================================
 
   async saveDraft(): Promise<boolean> {
 
@@ -565,7 +805,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Enregistrement dans la base de données
+  // ==========================================
+  // ENREGISTREMENT DU BROUILLON
+  // ==========================================
 
   private async persistDraft(
     data: DraftInput,
@@ -610,7 +852,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Sauvegarde avant fermeture
+  // ==========================================
+  // FERMETURE DU COMPOSITEUR
+  // ==========================================
 
   async close(): Promise<void> {
 
@@ -650,7 +894,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Abandon volontaire du brouillon
+  // ==========================================
+  // SUPPRESSION DU BROUILLON
+  // ==========================================
 
   async discard(): Promise<void> {
 
@@ -703,7 +949,130 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Vérifier les informations du client avant envoi
+  // ==========================================
+  // VERIFICATION DE L'ADRESSE
+  // ==========================================
+
+  private async verifyCurrentAddress(
+    currentEmail: string | null | undefined,
+    contactType: string
+  ): Promise<boolean> {
+
+    const email = currentEmail?.trim() || '';
+
+    if (!email) {
+
+      this.error.set(
+        `Ce ${contactType} ne possède pas d’adresse e-mail.`
+      );
+
+      return false;
+
+    }
+
+    if (
+      this.normalizeEmail(email) !==
+      this.normalizeEmail(this.recipient)
+    ) {
+
+      this.recipient = email;
+
+      this.revision++;
+
+      this.refreshProtection();
+
+      const saved = await this.saveDraft();
+
+      this.error.set(
+
+        saved
+
+          ? 'L’adresse du destinataire a changé. Vérifiez-la avant de confirmer à nouveau l’envoi.'
+
+          : 'L’adresse du destinataire a changé et le brouillon n’a pas pu être sauvegardé.'
+
+      );
+
+      return false;
+
+    }
+
+    return true;
+
+  }
+
+  // ==========================================
+  // VERIFICATION DU PROSPECT
+  // ==========================================
+
+  private async verifyProspectRecipient(
+    prospectId: number
+  ): Promise<boolean> {
+
+    const prospect = this.prospectsService.prospects()
+      .find(item => item.id === prospectId);
+
+    if (!prospect) {
+
+      this.error.set(
+        'Impossible de récupérer le prospect.'
+      );
+
+      return false;
+
+    }
+
+    if (
+      prospect.doNotContact ||
+      this.prospectsService.isContactBlocked(prospectId)
+    ) {
+
+      this.contactBlocked.set(true);
+
+      this.protectionMessage.set(
+        'Ce prospect est protégé contre la prospection.'
+      );
+
+      this.error.set(this.protectionMessage());
+
+      return false;
+
+    }
+
+    if (prospect.status === 'Perdu') {
+
+      this.prospectLost.set(true);
+
+      this.protectionMessage.set(
+        'Ce prospect est perdu. Les nouveaux messages commerciaux sont interdits.'
+      );
+
+      this.error.set(this.protectionMessage());
+
+      return false;
+
+    }
+
+    if (prospect.status === 'Client') {
+
+      this.error.set(
+        'Ce prospect a été converti. Utilisez sa fiche client pour envoyer un message.'
+      );
+
+      return false;
+
+    }
+
+    return this.verifyCurrentAddress(
+      prospect.email,
+      'prospect'
+    );
+
+  }
+
+  // ==========================================
+  // VERIFICATION DU CLIENT
+  // ==========================================
 
   private async verifyClientRecipient(
     clientId: number
@@ -723,42 +1092,245 @@ export class MailComposer implements OnInit, OnDestroy {
 
     }
 
-    const currentEmail = client.email?.trim() || '';
+    if (client.doNotContact) {
 
-    if (!currentEmail) {
+      this.contactBlocked.set(true);
 
-      this.error.set(
-        'Ce client ne possède pas d’adresse e-mail.'
+      this.protectionMessage.set(
+        'Ce client est protégé contre la prospection. L’envoi est interdit.'
       );
+
+      this.error.set(this.protectionMessage());
 
       return false;
 
     }
 
-    if (
-      currentEmail.toLowerCase() !==
-      this.recipient.trim().toLowerCase()
-    ) {
-
-      this.recipient = currentEmail;
-
-      this.revision++;
-
-      await this.saveDraft();
-
-      this.error.set(
-        'L’adresse e-mail du client a changé. Vérifiez le nouveau destinataire avant de confirmer à nouveau l’envoi.'
-      );
-
-      return false;
-
-    }
-
-    return true;
+    return this.verifyCurrentAddress(
+      client.email,
+      'client'
+    );
 
   }
 
-  // Envoi du message
+  // ==========================================
+  // CONFIRMATION D'UNE REPONSE NON COMMERCIALE
+  // ==========================================
+
+  private confirmLostProspectReply(): boolean {
+
+    return confirm(
+
+      'Ce prospect a été marqué comme perdu.\n\n' +
+
+      'Seule une réponse manuelle non commerciale est autorisée.\n\n' +
+
+      'Confirmez-vous que ce message ne contient aucune relance commerciale ni nouvelle proposition de prestation ?'
+
+    );
+
+  }
+
+  // ==========================================
+  // ENVOI D'UNE REPONSE
+  // ==========================================
+
+  private async sendReply(
+    originalEmail: Email,
+    data: MailInput
+  ): Promise<MailResponse | null> {
+
+    if (originalEmail.folder !== 'INBOX') {
+
+      this.error.set(
+        'Seuls les messages reçus peuvent faire l’objet d’une réponse.'
+      );
+
+      return null;
+
+    }
+
+    let confirmed = false;
+
+    if (this.lostReply()) {
+
+      confirmed = this.confirmLostProspectReply();
+
+      if (!confirmed) {
+
+        this.error.set(
+          'Envoi annulé. Le brouillon est conservé.'
+        );
+
+        return null;
+
+      }
+
+    }
+
+    try {
+
+      return await this.service.reply(
+        originalEmail.id,
+        {
+          ...data,
+          confirmLostReply: confirmed
+        }
+      );
+
+    } catch (error) {
+
+      const requiresConfirmation =
+
+        error instanceof HttpErrorResponse &&
+
+        error.status === 409 &&
+
+        error.error?.code ===
+          'LOST_REPLY_CONFIRMATION_REQUIRED';
+
+      if (
+        !requiresConfirmation ||
+        confirmed ||
+        this.destroyed
+      ) {
+
+        throw error;
+
+      }
+
+      // Le serveur a refuse le premier envoi
+      // avant transmission au serveur SMTP.
+
+      this.prospectLost.set(true);
+
+      this.protectionMessage.set(
+        'Ce prospect est perdu. Seule une réponse non commerciale est autorisée.'
+      );
+
+      if (!this.confirmLostProspectReply()) {
+
+        this.error.set(
+          'Envoi annulé. Le brouillon est conservé.'
+        );
+
+        return null;
+
+      }
+
+      // Une seule nouvelle tentative, uniquement
+      // apres confirmation explicite.
+
+      return await this.service.reply(
+        originalEmail.id,
+        {
+          ...data,
+          confirmLostReply: true
+        }
+      );
+
+    }
+
+  }
+
+  // ==========================================
+  // GESTION DES ERREURS D'ENVOI
+  // ==========================================
+
+  private handleSendError(error: unknown): void {
+
+    console.error(error);
+
+    if (error instanceof HttpErrorResponse) {
+
+      const code = error.error?.code;
+
+      const message =
+        typeof error.error?.message === 'string'
+          ? error.error.message
+          : null;
+
+      if (
+        error.status === 409 &&
+        code === 'CONTACT_BLOCKED'
+      ) {
+
+        this.contactBlocked.set(true);
+
+        this.protectionMessage.set(
+          message ||
+          'Ce destinataire est protégé contre la prospection.'
+        );
+
+        this.error.set(
+          'Envoi interdit. Le brouillon est conservé.'
+        );
+
+        return;
+
+      }
+
+      if (
+        error.status === 409 &&
+        code === 'PROSPECT_LOST'
+      ) {
+
+        this.prospectLost.set(true);
+
+        this.protectionMessage.set(
+          message ||
+          'Ce prospect est perdu. L’envoi commercial est interdit.'
+        );
+
+        this.error.set(
+          'Envoi interdit. Le brouillon est conservé.'
+        );
+
+        return;
+
+      }
+
+      if (
+        error.status === 409 &&
+        code === 'LOST_REPLY_CONFIRMATION_REQUIRED'
+      ) {
+
+        this.prospectLost.set(true);
+
+        this.protectionMessage.set(
+          'Une confirmation spécifique est nécessaire pour répondre à ce prospect perdu.'
+        );
+
+        this.error.set(
+          'Réponse non envoyée. Le brouillon est conservé.'
+        );
+
+        return;
+
+      }
+
+      if ([400, 404, 409].includes(error.status)) {
+
+        this.error.set(
+          message ||
+          'Impossible d’envoyer le message.'
+        );
+
+        return;
+
+      }
+
+    }
+
+    this.error.set(
+      'Envoi non confirmé. Vérifiez avant de réessayer pour éviter un doublon.'
+    );
+
+  }
+
+  // ==========================================
+  // ENVOI DU MESSAGE
+  // ==========================================
 
   async send(): Promise<void> {
 
@@ -792,9 +1364,28 @@ export class MailComposer implements OnInit, OnDestroy {
 
     }
 
-    if (mode === 'reply' && !originalEmail) {
+    if (
+      mode === 'reply' &&
+      (
+        !originalEmail ||
+        originalEmail.folder !== 'INBOX'
+      )
+    ) {
 
-      this.error.set('Message original introuvable.');
+      this.error.set(
+        'Message reçu original introuvable.'
+      );
+
+      return;
+
+    }
+
+    if (!this.recipient.trim()) {
+
+      this.error.set(
+        'Aucune adresse e-mail renseignée.'
+      );
+
       return;
 
     }
@@ -804,9 +1395,61 @@ export class MailComposer implements OnInit, OnDestroy {
 
     try {
 
-      // Vérifier l'adresse actuelle du client
+      // Actualisation des donnees commerciales
 
-      if (mode === 'client' && clientId !== null) {
+      await this.prospectsService.loadCommercialData();
+
+      if (
+        this.prospectsService.commercialError() ||
+        this.prospectsService.commercialLoading()
+      ) {
+
+        this.error.set(
+          'Impossible de vérifier les protections commerciales. Aucun envoi effectué.'
+        );
+
+        return;
+
+      }
+
+      if (this.destroyed) return;
+
+      this.refreshProtection();
+
+      // Blocage local
+
+      if (this.sendingBlocked()) {
+
+        this.error.set(
+          this.protectionMessage() ||
+          'Ce destinataire ne peut pas recevoir de message.'
+        );
+
+        return;
+
+      }
+
+      // Verification du prospect
+
+      if (
+        mode === 'prospect' &&
+        prospectId !== null
+      ) {
+
+        const valid = await this.verifyProspectRecipient(
+          prospectId
+        );
+
+        if (!valid) return;
+
+      }
+
+      // Verification du client
+
+      if (
+        mode === 'client' &&
+        clientId !== null
+      ) {
 
         const valid = await this.verifyClientRecipient(
           clientId
@@ -816,25 +1459,38 @@ export class MailComposer implements OnInit, OnDestroy {
 
       }
 
-      if (!this.recipient.trim()) {
+      // Verification du destinataire d'une reponse
 
-        this.error.set(
-          'Aucune adresse e-mail renseignée.'
-        );
+      if (mode === 'reply' && originalEmail) {
 
-        return;
+        if (
+          this.normalizeEmail(this.recipient) !==
+          this.normalizeEmail(originalEmail.fromEmail)
+        ) {
+
+          this.error.set(
+            'Le destinataire ne correspond pas à l’expéditeur du message original.'
+          );
+
+          return;
+
+        }
 
       }
+
+      if (this.destroyed) return;
 
       // Confirmation avant envoi
 
       if (!confirm(
         `Envoyer cet e-mail à ${this.recipient} ?`
       )) {
+
         return;
+
       }
 
-      // Sauvegarder avant de tenter l'envoi
+      // Sauvegarder avant toute tentative d'envoi
 
       const saved = await this.saveDraft();
 
@@ -848,14 +1504,16 @@ export class MailComposer implements OnInit, OnDestroy {
 
       }
 
-      const data = {
+      if (this.destroyed) return;
+
+      const data: MailInput = {
 
         subject: this.subject.trim(),
         content: this.content.trim()
 
       };
 
-      let result;
+      let result: MailResponse | null;
 
       // Envoi depuis un prospect
 
@@ -881,15 +1539,15 @@ export class MailComposer implements OnInit, OnDestroy {
           data
         );
 
-      // Réponse à un message
+      // Reponse a un message recu
 
       } else if (
         mode === 'reply' &&
         originalEmail
       ) {
 
-        result = await this.service.reply(
-          originalEmail.id,
+        result = await this.sendReply(
+          originalEmail,
           data
         );
 
@@ -907,6 +1565,16 @@ export class MailComposer implements OnInit, OnDestroy {
 
       }
 
+      // Confirmation annulee
+
+      if (result === null) {
+
+        return;
+
+      }
+
+      // Envoi non confirme
+
       if (!result.success) {
 
         this.error.set(
@@ -918,7 +1586,7 @@ export class MailComposer implements OnInit, OnDestroy {
 
       }
 
-      // L'envoi est confirmé
+      // Envoi confirme
 
       this.sendConfirmed.set(true);
 
@@ -929,7 +1597,7 @@ export class MailComposer implements OnInit, OnDestroy {
         result.message ||
         'E-mail accepté par le serveur SMTP.';
 
-      // Supprimer le brouillon après envoi
+      // Suppression du brouillon apres envoi
 
       const id = this.draftId();
 
@@ -954,28 +1622,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
       this.sent.emit(message);
 
-    } catch (error: any) {
+    } catch (error) {
 
-      console.error(error);
-
-      if ([400, 404, 409].includes(error?.status)) {
-
-        this.error.set(
-
-          error?.error?.message ||
-          'Impossible d’envoyer le message.'
-
-        );
-
-      } else {
-
-        this.error.set(
-
-          'Envoi non confirmé. Vérifiez avant de réessayer pour éviter un doublon.'
-
-        );
-
-      }
+      this.handleSendError(error);
 
     } finally {
 
@@ -985,7 +1634,9 @@ export class MailComposer implements OnInit, OnDestroy {
 
   }
 
-  // Nettoyage du composant
+  // ==========================================
+  // NETTOYAGE DU COMPOSANT
+  // ==========================================
 
   ngOnDestroy(): void {
 

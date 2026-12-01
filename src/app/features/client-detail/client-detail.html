@@ -39,7 +39,9 @@
 
     @if (isNew || client()) {
 
-      <!-- En-tête -->
+      <!-- ====================================== -->
+      <!-- EN-TETE                                -->
+      <!-- ====================================== -->
 
       <header class="detail-header">
 
@@ -120,15 +122,26 @@
               <button
                 type="button"
                 class="secondary-btn"
+                [class.contact-blocked-btn]="contactBlocked()"
                 [disabled]="!canSendMail()"
                 [attr.title]="
-                  client()?.email?.trim()
-                    ? 'Envoyer un e-mail au client'
-                    : 'Aucune adresse e-mail renseignée'
+                  contactBlocked()
+                    ? 'Opposition à la prospection'
+                    : client()?.email?.trim()
+                      ? 'Envoyer un e-mail au client'
+                      : 'Aucune adresse e-mail renseignée'
                 "
                 (click)="openMail()">
 
-                ✉ Envoyer un e-mail
+                @if (contactBlocked()) {
+
+                  Envoi bloqué
+
+                } @else {
+
+                  ✉ Envoyer un e-mail
+
+                }
 
               </button>
 
@@ -163,7 +176,60 @@
 
       </header>
 
-      <!-- Indicateurs financiers -->
+      <!-- ====================================== -->
+      <!-- PROTECTION COMMERCIALE                  -->
+      <!-- ====================================== -->
+
+      @if (contactBlocked()) {
+
+        <div class="client-protection" role="status">
+
+          <div class="client-protection-icon">
+
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+              <path d="M12 8v4"/>
+              <path d="M12 16h.01"/>
+
+            </svg>
+
+          </div>
+
+          <div class="client-protection-content">
+
+            <strong>Opposition à la prospection</strong>
+
+            <p>
+              Ce client bénéficie d'une protection permanente
+              contre la prospection commerciale.
+              L'envoi d'e-mails depuis le CRM est bloqué.
+            </p>
+
+            <small>
+              La modification des coordonnées ne supprime
+              pas cette protection.
+              Les abonnements et l'historique restent accessibles.
+            </small>
+
+          </div>
+
+        </div>
+
+      }
+
+      <!-- ====================================== -->
+      <!-- INDICATEURS FINANCIERS                 -->
+      <!-- ====================================== -->
 
       @if (!isNew && !editing()) {
 
@@ -274,7 +340,9 @@
 
       }
 
-      <!-- Formulaire client -->
+      <!-- ====================================== -->
+      <!-- FORMULAIRE CLIENT                      -->
+      <!-- ====================================== -->
 
       @if (editing() && !isArchived()) {
 
@@ -383,7 +451,63 @@
 
               </div>
 
+              <!-- OPPOSITION A LA PROSPECTION -->
+
+              <div
+                class="client-protection-field"
+                [class.protection-registered]="contactBlocked()">
+
+                <label
+                  class="client-protection-checkbox"
+                  for="doNotContact">
+
+                  <input
+                    id="doNotContact"
+                    name="doNotContact"
+                    type="checkbox"
+                    [(ngModel)]="draft.doNotContact"
+                    [disabled]="contactBlocked() || saving()">
+
+                  <span>
+
+                    <strong>
+                      Opposition à la prospection
+                    </strong>
+
+                    <small>
+                      Ne plus contacter ce client à des fins commerciales.
+                    </small>
+
+                  </span>
+
+                </label>
+
+                @if (contactBlocked()) {
+
+                  <p class="protection-field-note">
+
+                    La protection est déjà enregistrée.
+                    Elle ne peut pas être retirée depuis ce formulaire.
+
+                  </p>
+
+                } @else if (draft.doNotContact) {
+
+                  <p class="protection-field-warning">
+
+                    Attention : l'enregistrement de cette fiche
+                    activera une protection permanente et bloquera
+                    les envois d'e-mails depuis le CRM.
+
+                  </p>
+
+                }
+
+              </div>
+
             </section>
+
+            <!-- INFORMATIONS ADMINISTRATIVES -->
 
             <section class="panel">
 
@@ -505,6 +629,8 @@
 
           </div>
 
+          <!-- NOTES INTERNES -->
+
           <section class="panel notes-panel">
 
             <h3>Notes internes</h3>
@@ -522,6 +648,8 @@
             </div>
 
           </section>
+
+          <!-- ACTIONS DU FORMULAIRE -->
 
           <div class="form-actions">
 
@@ -558,7 +686,9 @@
 
       } @else if (client(); as currentClient) {
 
-        <!-- Navigation par onglets -->
+        <!-- ==================================== -->
+        <!-- NAVIGATION PAR ONGLETS               -->
+        <!-- ==================================== -->
 
         <div class="tabs">
 
@@ -620,7 +750,9 @@
 
         </div>
 
-        <!-- Contenu des onglets -->
+        <!-- ==================================== -->
+        <!-- CONTENU DES ONGLETS                  -->
+        <!-- ==================================== -->
 
         @switch (activeTab()) {
 
@@ -637,6 +769,7 @@
                 <div class="info-field">
 
                   <span>Nom commercial</span>
+
                   <strong>{{ currentClient.name }}</strong>
 
                 </div>
@@ -766,6 +899,8 @@
 
             </div>
 
+            <!-- NOTES INTERNES -->
+
             <section class="panel notes-panel">
 
               <h3>Notes internes</h3>
@@ -778,6 +913,8 @@
               </p>
 
             </section>
+
+            <!-- ORIGINE COMMERCIALE -->
 
             @if (currentClient.prospectId) {
 
@@ -811,7 +948,9 @@
 
           }
 
-          <!-- HISTORIQUE -->
+          <!-- ================================== -->
+          <!-- HISTORIQUE                         -->
+          <!-- ================================== -->
 
           @case ('history') {
 
@@ -829,7 +968,9 @@
 
           }
 
-          <!-- ABONNEMENTS -->
+          <!-- ================================== -->
+          <!-- ABONNEMENTS                        -->
+          <!-- ================================== -->
 
           @case ('subscriptions') {
 
@@ -885,6 +1026,8 @@
 
               </div>
 
+              <!-- INFORMATIONS SUR LE STATUT CLIENT -->
+
               @if (isArchived()) {
 
                 <div class="subscription-info">
@@ -929,6 +1072,8 @@
 
               }
 
+              <!-- CHARGEMENT DES ABONNEMENTS -->
+
               @if (subscriptionsLoading()) {
 
                 <section class="panel empty-state">
@@ -971,7 +1116,7 @@
 
               } @else if (subscriptionsReady()) {
 
-                <!-- Statistiques des abonnements -->
+                <!-- STATISTIQUES DES ABONNEMENTS -->
 
                 <div class="subscription-stats">
 
@@ -1072,16 +1217,18 @@
                     </strong>
 
                     <small>
+
                       {{ nextBillingDate()
                         ? 'Prochaine date de facturation'
                         : 'Aucune échéance à venir' }}
+
                     </small>
 
                   </div>
 
                 </div>
 
-                <!-- Alertes -->
+                <!-- ALERTES -->
 
                 @if (overdueSubscriptions().length > 0) {
 
@@ -1141,7 +1288,7 @@
 
                 }
 
-                <!-- Répartition par statut -->
+                <!-- REPARTITION PAR STATUT -->
 
                 <div class="subscription-status-summary">
 
@@ -1195,7 +1342,7 @@
 
                 </div>
 
-                <!-- Liste des abonnements -->
+                <!-- LISTE DES ABONNEMENTS -->
 
                 <section class="panel subscriptions-list-panel">
 
@@ -1286,6 +1433,8 @@
                             subscription.status === 'Résilié'
                           ">
 
+                          <!-- EN-TETE DE L'ABONNEMENT -->
+
                           <div class="subscription-card-header">
 
                             <div class="subscription-identity">
@@ -1347,7 +1496,7 @@
 
                           </div>
 
-                          <!-- Informations financières -->
+                          <!-- INFORMATIONS FINANCIERES -->
 
                           <div class="subscription-card-details">
 
@@ -1432,7 +1581,7 @@
 
                           </div>
 
-                          <!-- Informations complémentaires -->
+                          <!-- INFORMATIONS COMPLEMENTAIRES -->
 
                           <div class="subscription-card-footer">
 
@@ -1474,6 +1623,7 @@
                                 <span>
 
                                   Fin :
+
                                   {{ subscription.endDate
                                     | date:'dd/MM/yyyy':'':'fr-FR' }}
 
@@ -1495,6 +1645,8 @@
                             </span>
 
                           </div>
+
+                          <!-- NOTES DE L'ABONNEMENT -->
 
                           @if (subscription.notes) {
 
@@ -1541,7 +1693,9 @@
 
           }
 
-          <!-- DEVIS -->
+          <!-- ================================== -->
+          <!-- DEVIS                              -->
+          <!-- ================================== -->
 
           @case ('quotes') {
 
@@ -1564,7 +1718,9 @@
 
           }
 
-          <!-- FACTURES -->
+          <!-- ================================== -->
+          <!-- FACTURES                           -->
+          <!-- ================================== -->
 
           @case ('invoices') {
 
@@ -1612,7 +1768,9 @@
 
   }
 
-  <!-- Confirmation d'archivage -->
+  <!-- ========================================== -->
+  <!-- CONFIRMATION D'ARCHIVAGE                   -->
+  <!-- ========================================== -->
 
   @if (confirmArchive()) {
 
@@ -1700,7 +1858,9 @@
 
   }
 
-  <!-- Rédaction d'un e-mail client -->
+  <!-- ========================================== -->
+  <!-- REDACTION D'UN E-MAIL CLIENT               -->
+  <!-- ========================================== -->
 
   @if (mailOpen()) {
 

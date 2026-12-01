@@ -1,3 +1,4 @@
+
 import {
   Component,
   computed,
@@ -7,8 +8,10 @@ import {
 
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import {
+  Prospect,
   ProspectStatus,
   ProspectsService
 } from '../../core/services/prospects';
@@ -20,16 +23,22 @@ import {
 @Component({
   selector: 'app-prospects',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [
+    FormsModule,
+    RouterLink
+  ],
   templateUrl: './prospects.html',
   styleUrl: './prospects.scss'
 })
 export class Prospects {
 
   private readonly service = inject(ProspectsService);
+
   private readonly clientsService = inject(ClientsService);
 
-  // Exclure les prospects réellement convertis
+  // ==========================================
+  // DONNÉES
+  // ==========================================
 
   readonly prospects = computed(() => {
 
@@ -45,101 +54,477 @@ export class Prospects {
   });
 
   readonly loading = computed(() =>
+
     this.service.loading() ||
+
     this.clientsService.loading()
+
   );
 
   readonly error = computed(() =>
+
     this.service.error() ||
+
     this.clientsService.error()
+
   );
 
+  // ==========================================
+  // FILTRES
+  // ==========================================
+
   readonly search = signal('');
-  readonly statusFilter = signal('Tous');
+
+  readonly statusFilter = signal('Actifs');
 
   readonly commercialStatuses: ProspectStatus[] = [
+
     'À contacter',
+
     'Contacté',
+
     'À relancer',
+
     'En discussion'
+
   ];
 
   readonly statuses = [
+
+    'Actifs',
+
     'Tous',
-    ...this.commercialStatuses
+
+    ...this.commercialStatuses,
+
+    'Perdu',
+
+    'Prospection bloquée'
+
   ];
 
-  constructor() {
-    void this.refresh();
+  // ==========================================
+  // PROTECTION DES CONTACTS
+  // ==========================================
+
+  isContactBlocked(prospect: Prospect): boolean {
+
+    return this.service.isContactBlocked(
+      prospect.id
+    );
+
   }
 
-  // Actualisation des données
+  isLost(prospect: Prospect): boolean {
+
+    return prospect.status === 'Perdu';
+
+  }
+
+  // ==========================================
+  // COMPTEURS
+  // ==========================================
+
+  readonly totalProspects = computed(() =>
+
+    this.prospects().length
+
+  );
+
+  readonly activeProspects = computed(() =>
+
+    this.prospects().filter(prospect =>
+
+      this.commercialStatuses.includes(
+        prospect.status
+      ) &&
+
+      !this.isContactBlocked(prospect)
+
+    )
+
+  );
+
+  readonly lostProspects = computed(() =>
+
+    this.prospects().filter(prospect =>
+
+      prospect.status === 'Perdu'
+
+    )
+
+  );
+
+  readonly blockedProspects = computed(() =>
+
+    this.prospects().filter(prospect =>
+
+      this.isContactBlocked(prospect)
+
+    )
+
+  );
+
+  readonly activeProspectCount = computed(() =>
+
+    this.activeProspects().length
+
+  );
+
+  readonly lostProspectCount = computed(() =>
+
+    this.lostProspects().length
+
+  );
+
+  readonly blockedProspectCount = computed(() =>
+
+    this.blockedProspects().length
+
+  );
+
+  // ==========================================
+  // MODIFICATIONS EN COURS
+  // ==========================================
+
+  readonly updatingIds = signal<Set<number>>(
+    new Set()
+  );
+
+  readonly actionError = signal<string | null>(null);
+
+  isUpdating(id: number): boolean {
+
+    return this.updatingIds().has(id);
+
+  }
+
+  private setUpdating(
+
+    id: number,
+
+    updating: boolean
+
+  ): void {
+
+    this.updatingIds.update(current => {
+
+      const ids = new Set(current);
+
+      if (updating) {
+
+        ids.add(id);
+
+      } else {
+
+        ids.delete(id);
+
+      }
+
+      return ids;
+
+    });
+
+  }
+
+  // ==========================================
+  // INITIALISATION
+  // ==========================================
+
+  constructor() {
+
+    void this.refresh();
+
+  }
+
+  // ==========================================
+  // ACTUALISATION
+  // ==========================================
 
   async refresh(): Promise<void> {
 
     await Promise.all([
+
       this.service.load(),
+
       this.clientsService.load()
+
     ]);
 
   }
 
-  // Recherche et filtrage
+  // ==========================================
+  // RECHERCHE
+  // ==========================================
+
+  private normalizeSearch(
+
+    value: string | null | undefined
+
+  ): string {
+
+    return (value ?? '')
+
+      .normalize('NFD')
+
+      .replace(/[\u0300-\u036f]/g, '')
+
+      .toLowerCase()
+
+      .trim();
+
+  }
+
+  // ==========================================
+  // FILTRAGE DES PROSPECTS
+  // ==========================================
 
   readonly filteredProspects = computed(() => {
 
     if (this.loading() || this.error()) {
+
       return [];
+
     }
 
-    const query = this.search().trim().toLowerCase();
+    const query = this.normalizeSearch(
+      this.search()
+    );
+
     const status = this.statusFilter();
 
     return this.prospects().filter(prospect => {
 
-      const matchesSearch =
-        (prospect.name ?? '').toLowerCase().includes(query) ||
-        (prospect.location ?? '').toLowerCase().includes(query) ||
-        (prospect.email ?? '').toLowerCase().includes(query);
+      const matchesSearch = [
 
-      const matchesStatus =
-        status === 'Tous' || prospect.status === status;
+        prospect.name,
 
-      return matchesSearch && matchesStatus;
+        prospect.location,
+
+        prospect.email,
+
+        prospect.website,
+
+        prospect.lostReason
+
+      ].some(value =>
+
+        this.normalizeSearch(value).includes(query)
+
+      );
+
+      if (!matchesSearch) {
+
+        return false;
+
+      }
+
+      switch (status) {
+
+        case 'Tous':
+
+          return true;
+
+        case 'Actifs':
+
+          return (
+
+            this.commercialStatuses.includes(
+              prospect.status
+            ) &&
+
+            !this.isContactBlocked(prospect)
+
+          );
+
+        case 'Perdu':
+
+          return prospect.status === 'Perdu';
+
+        case 'Prospection bloquée':
+
+          return this.isContactBlocked(prospect);
+
+        default:
+
+          return prospect.status === status;
+
+      }
 
     });
 
   });
 
-  // Modification du statut commercial
+  readonly filteredProspectCount = computed(() =>
+
+    this.filteredProspects().length
+
+  );
+
+  // ==========================================
+  // GESTION DES FILTRES
+  // ==========================================
+
+  setFilter(status: string): void {
+
+    if (!this.statuses.includes(status)) {
+
+      return;
+
+    }
+
+    this.statusFilter.set(status);
+
+  }
+
+  resetFilters(): void {
+
+    this.search.set('');
+
+    this.statusFilter.set('Actifs');
+
+  }
+
+  readonly hasActiveFilters = computed(() =>
+
+    !!this.search().trim() ||
+
+    this.statusFilter() !== 'Actifs'
+
+  );
+
+  // ==========================================
+  // AUTORISATION DE MODIFICATION RAPIDE
+  // ==========================================
+
+  canUpdateStatus(prospect: Prospect): boolean {
+
+    return (
+
+      !this.loading() &&
+
+      !this.error() &&
+
+      !this.isUpdating(prospect.id) &&
+
+      !this.isLost(prospect) &&
+
+      !this.isContactBlocked(prospect) &&
+
+      this.commercialStatuses.includes(
+        prospect.status
+      )
+
+    );
+
+  }
+
+  // ==========================================
+  // MODIFICATION DU STATUT COMMERCIAL
+  // ==========================================
 
   async updateStatus(
+
     id: number,
+
     status: ProspectStatus
+
   ): Promise<void> {
 
+    const prospect = this.prospects().find(
+
+      item => item.id === id
+
+    );
+
     if (
+
+      !prospect ||
+
       !this.commercialStatuses.includes(status) ||
-      this.loading() ||
-      this.error() ||
-      !this.prospects().some(prospect => prospect.id === id)
+
+      !this.canUpdateStatus(prospect) ||
+
+      prospect.status === status
+
     ) {
+
       return;
+
     }
+
+    this.setUpdating(id, true);
+
+    this.actionError.set(null);
 
     try {
 
-      await this.service.update(id, { status });
+      await this.service.update(id, {
+
+        status
+
+      });
 
     } catch (error) {
 
       console.error(error);
 
-      alert('Impossible de modifier le statut.');
+      const message =
+
+        error instanceof HttpErrorResponse &&
+
+        typeof error.error?.message === 'string'
+
+          ? error.error.message
+
+          : 'Impossible de modifier le statut du prospect.';
+
+      this.actionError.set(message);
 
       await this.refresh();
+
+    } finally {
+
+      this.setUpdating(id, false);
 
     }
 
   }
+
+  // ==========================================
+  // FORMATAGE DE LA DATE DE PERTE
+  // ==========================================
+
+  formatLostDate(
+
+    value: string | null | undefined
+
+  ): string {
+
+    if (!value) {
+
+      return 'Non renseignée';
+
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+
+      return 'Non renseignée';
+
+    }
+
+    return new Intl.DateTimeFormat('fr-FR', {
+
+      day: 'numeric',
+
+      month: 'short',
+
+      year: 'numeric'
+
+    }).format(date);
+
+  }
+
 }

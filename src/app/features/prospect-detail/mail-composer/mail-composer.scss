@@ -929,3 +929,238 @@ $surface-light: #f8fafc;
   }
 
 }
+
+// ==========================================
+// PROTECTIONS COMMERCIALES
+// ==========================================
+
+.mail-protection {
+  --protection-color: #b91c1c;
+  --protection-background: #fef2f2;
+  --protection-border: #fecaca;
+  --protection-icon-background: #fee2e2;
+
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  flex-shrink: 0;
+
+  width: 100%;
+  min-width: 0;
+
+  padding: 16px;
+
+  box-sizing: border-box;
+
+  background: var(--protection-background);
+  color: var(--protection-color);
+
+  border: 1px solid var(--protection-border);
+  border-radius: 10px;
+
+  overflow-wrap: anywhere;
+}
+
+// ==========================================
+// CONTACT PROTEGE
+// ==========================================
+
+.mail-protection.protection-blocked {
+  --protection-color: #9a3412;
+  --protection-background: #fff7ed;
+  --protection-border: #fed7aa;
+  --protection-icon-background: #ffedd5;
+}
+
+// ==========================================
+// PROSPECT PERDU
+// ==========================================
+
+.mail-protection.protection-lost {
+  --protection-color: #b91c1c;
+  --protection-background: #fef2f2;
+  --protection-border: #fecaca;
+  --protection-icon-background: #fee2e2;
+}
+
+// ==========================================
+// REPONSE NON COMMERCIALE
+// ==========================================
+
+.mail-protection.protection-reply {
+  --protection-color: #92400e;
+  --protection-background: #fffbeb;
+  --protection-border: #fde68a;
+  --protection-icon-background: #fef3c7;
+}
+
+// ==========================================
+// ICONE
+// ==========================================
+
+.protection-icon {
+  display: grid;
+  place-items: center;
+
+  flex-shrink: 0;
+
+  width: 40px;
+  height: 40px;
+
+  background: var(--protection-icon-background);
+  color: var(--protection-color);
+
+  border-radius: 10px;
+
+  svg {
+    display: block;
+  }
+}
+
+// ==========================================
+// CONTENU DE L'AVERTISSEMENT
+// ==========================================
+
+.protection-content {
+  flex: 1;
+
+  min-width: 0;
+
+  strong {
+    display: block;
+
+    margin-bottom: 6px;
+
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  p {
+    margin: 0;
+
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  small {
+    display: block;
+
+    margin-top: 8px;
+
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+}
+
+// ==========================================
+// BOUTON D'ENVOI BLOQUE
+// ==========================================
+
+.primary-btn.send-blocked-btn {
+  background: #f1f5f9;
+  color: #64748b;
+
+  border-color: #cbd5e1;
+
+  opacity: 1;
+
+  cursor: not-allowed;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+// ==========================================
+// BOUTON DE REPONSE NON COMMERCIALE
+// ==========================================
+
+.primary-btn.lost-reply-btn {
+  background: #fef3c7;
+  color: #92400e;
+
+  border-color: #fcd34d;
+
+  &:hover:not(:disabled) {
+    background: #fde68a;
+    border-color: #f59e0b;
+  }
+
+  &:focus-visible {
+    outline-color: #92400e;
+  }
+}
+
+// ==========================================
+// RESPONSIVE - SMARTPHONES
+// ==========================================
+
+@media (max-width: 600px) {
+
+  .mail-protection {
+    gap: 10px;
+
+    padding: 12px;
+
+    border-radius: 8px;
+  }
+
+  .protection-icon {
+    width: 34px;
+    height: 34px;
+
+    border-radius: 8px;
+
+    svg {
+      width: 19px;
+      height: 19px;
+    }
+  }
+
+  .protection-content {
+
+    strong {
+      font-size: 12px;
+    }
+
+    p,
+    small {
+      font-size: 12px;
+    }
+
+  }
+
+}
+
+// ==========================================
+// RESPONSIVE - PETITS SMARTPHONES
+// ==========================================
+
+@media (max-width: 360px) {
+
+  .mail-protection {
+    gap: 8px;
+
+    padding: 10px;
+  }
+
+  .protection-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .primary-btn.send-blocked-btn {
+    gap: 5px;
+
+    font-size: 11px;
+
+    svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+}

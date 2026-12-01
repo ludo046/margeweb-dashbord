@@ -1,3 +1,4 @@
+
 const {
   sequelize,
   Prospect,
@@ -9,37 +10,48 @@ const {
 const mailService = require('../services/mail.service');
 const imapService = require('../services/imap.service');
 
+const prospectContactService = require(
+  '../services/prospect-contact.service'
+);
+
 // ==========================================
 // VALIDATION
 // ==========================================
 
 function normalizeEmail(email) {
 
-  return typeof email === 'string'
-    ? email.trim().toLowerCase()
-    : '';
+  return prospectContactService.normalizeEmail(email);
 
 }
 
 function isValidEmail(email) {
 
-  return typeof email === 'string' &&
-    /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email);
+  return prospectContactService.isValidEmail(email);
 
 }
 
 function isValidContent(subject, content) {
 
   return (
-
     typeof subject === 'string' &&
     typeof content === 'string' &&
     subject.trim().length > 0 &&
     content.trim().length > 0 &&
     subject.length <= 255 &&
-    !/[\r\n]/.test(subject)
-
+    !/[\x00-\x1F\x7F]/.test(subject)
   );
+
+}
+
+function invalidRecipient(res) {
+
+  return res.status(400).json({
+
+    message: 'Adresse e-mail invalide.',
+
+    code: 'INVALID_RECIPIENT'
+
+  });
 
 }
 
@@ -51,11 +63,16 @@ async function findContactByEmail(email) {
 
   const address = normalizeEmail(email);
 
-  if (!address) return null;
+  if (!address) {
+    return null;
+  }
 
   const ownAddresses = new Set([
+
     normalizeEmail(process.env.SMTP_USER),
+
     normalizeEmail(process.env.IMAP_USER)
+
   ]);
 
   if (ownAddresses.has(address)) {
@@ -65,6 +82,7 @@ async function findContactByEmail(email) {
   const [prospects, clients] = await Promise.all([
 
     Prospect.findAll(),
+
     Client.findAll()
 
   ]);
@@ -78,6 +96,7 @@ async function findContactByEmail(email) {
       clientsByProspect.set(
 
         client.prospectId,
+
         client
 
       );
@@ -88,14 +107,12 @@ async function findContactByEmail(email) {
 
   const matches = new Map();
 
-  // Rechercher parmi les prospects
+  // Rechercher parmi les prospects.
 
   for (const prospect of prospects) {
 
     if (normalizeEmail(prospect.email) !== address) {
-
       continue;
-
     }
 
     const linkedClient =
@@ -106,6 +123,7 @@ async function findContactByEmail(email) {
       matches.set(`client:${linkedClient.id}`, {
 
         prospectId: prospect.id,
+
         clientId: linkedClient.id
 
       });
@@ -115,6 +133,7 @@ async function findContactByEmail(email) {
       matches.set(`prospect:${prospect.id}`, {
 
         prospectId: prospect.id,
+
         clientId: null
 
       });
@@ -123,31 +142,29 @@ async function findContactByEmail(email) {
 
   }
 
-  // Rechercher parmi les clients
+  // Rechercher parmi les clients.
 
   for (const client of clients) {
 
     if (normalizeEmail(client.email) !== address) {
-
       continue;
-
     }
 
     matches.set(`client:${client.id}`, {
 
       prospectId: client.prospectId ?? null,
+
       clientId: client.id
 
     });
 
   }
 
-  // Ne pas rattacher un message ambigu
+  // Ne pas rattacher automatiquement
+  // un message à un correspondant ambigu.
 
   return matches.size === 1
-
     ? [...matches.values()][0]
-
     : null;
 
 }
@@ -159,21 +176,26 @@ async function findContactByEmail(email) {
 async function sendAndRecord({
 
   recipient,
+
   subject,
+
   content,
+
   contact,
-  originalEmail,
+
+  originalEmail = null,
+
+  confirmLostReply = false,
+
   res
 
 }) {
 
+  // Valider l'adresse brute avant normalisation.
+
   if (!isValidEmail(recipient)) {
 
-    return res.status(400).json({
-
-      message: 'Adresse e-mail invalide.'
-
-    });
+    return invalidRecipient(res);
 
   }
 
@@ -181,11 +203,42 @@ async function sendAndRecord({
 
     return res.status(400).json({
 
-      message: 'Le sujet ou le contenu est invalide.'
+      message:
+        'Le sujet ou le contenu est invalide.'
 
     });
 
   }
+
+  const address = normalizeEmail(recipient);
+
+  const cleanSubject = subject.trim();
+
+  const cleanContent = content.trim();
+
+  // ========================================
+  // VALIDATION COMMERCIALE
+  // ========================================
+
+  const contactPermission =
+  await prospectContactService.assertCanSend({
+
+    recipient: address,
+
+    prospectId:
+      contact?.prospectId ?? null,
+
+    clientId:
+      contact?.clientId ?? null,
+
+    originalEmail,
+
+    confirmLostReply:
+      confirmLostReply === true
+
+  });
+
+  // Vérifier l'identifiant du message original.
 
   const messageId = originalEmail?.messageId;
 
@@ -193,7 +246,7 @@ async function sendAndRecord({
 
     typeof messageId === 'string' &&
 
-    /^<[^<>\s]+>$/.test(messageId);
+    /^<[^<>\s\x00-\x1F\x7F]+>$/.test(messageId);
 
   // ========================================
   // 1. ENVOI SMTP
@@ -201,11 +254,11 @@ async function sendAndRecord({
 
   const result = await mailService.sendMail({
 
-    to: recipient,
+    to: address,
 
-    subject: subject.trim(),
+    subject: cleanSubject,
 
-    text: content.trim(),
+    text: cleanContent,
 
     inReplyTo: validMessageId
       ? messageId
@@ -221,17 +274,16 @@ async function sendAndRecord({
 
     return res.status(502).json({
 
-      message: 'Le serveur SMTP a refusé le destinataire.'
+      message:
+        'Le serveur SMTP a refusé le destinataire.'
 
     });
 
   }
 
-  // À partir de ce point, le message a été
-  // accepté par le serveur SMTP.
-  //
-  // Une erreur ultérieure ne doit jamais
-  // provoquer un nouvel envoi.
+  // Le message a été accepté par SMTP.
+  // Une erreur d'historique ou d'archivage
+  // ne doit pas provoquer un nouvel envoi.
 
   let interaction = null;
 
@@ -260,17 +312,21 @@ async function sendAndRecord({
           // Vérifier si le prospect a été converti
           // pendant l'envoi du message.
 
-          if (prospectId != null && clientId == null) {
+          if (
+            prospectId != null &&
+            clientId == null
+          ) {
 
-            const linkedClient = await Client.findOne({
+            const linkedClient =
+              await Client.findOne({
 
-              where: {
-                prospectId
-              },
+                where: {
+                  prospectId
+                },
 
-              transaction
+                transaction
 
-            });
+              });
 
             if (linkedClient) {
 
@@ -280,20 +336,52 @@ async function sendAndRecord({
 
           }
 
-          return Interaction.create({
+          const occurredAt = new Date();
 
-            prospectId,
-            clientId,
+          const emailInteraction =
+            await Interaction.create({
 
-            type: 'email_sent',
+              prospectId,
 
-            subject: subject.trim(),
+              clientId,
 
-            content: content.trim(),
+              type: 'email_sent',
 
-            occurredAt: new Date()
+              subject: cleanSubject,
 
-          }, { transaction });
+              content: cleanContent,
+
+              occurredAt
+
+            }, { transaction });
+
+          // ====================================
+          // TRAÇABILITÉ DES RÉPONSES AUX REFUS
+          // ====================================
+
+          if (contactPermission.lostReply) {
+
+            await Interaction.create({
+
+              prospectId,
+
+              clientId,
+
+              type: 'note',
+
+              subject:
+                'Réponse manuelle à un prospect perdu',
+
+              content:
+                'Une réponse à un message reçu a été envoyée après confirmation manuelle de son caractère non commercial.',
+
+              occurredAt
+
+            }, { transaction });
+
+          }
+
+          return emailInteraction;
 
         }
 
@@ -402,17 +490,83 @@ async function sendAndRecord({
 
 function handleError(error, res, next) {
 
-  if (error.status === 503) {
+  const contactErrorCodes = [
 
-    return res.status(503).json({
+    'CONTACT_BLOCKED',
 
-      message: error.message
+    'PROSPECT_LOST',
+
+    'LOST_REPLY_CONFIRMATION_REQUIRED'
+
+  ];
+
+  if (
+    error.status === 409 &&
+    contactErrorCodes.includes(error.code)
+  ) {
+
+    return res.status(409).json({
+
+      message: error.message,
+
+      code: error.code
 
     });
 
   }
 
-  next(error);
+  const recipientErrorCodes = [
+
+    'INVALID_RECIPIENT',
+
+    'RECIPIENT_MISMATCH'
+
+  ];
+
+  if (
+    error.status === 400 &&
+    recipientErrorCodes.includes(error.code)
+  ) {
+
+    return res.status(400).json({
+
+      message: error.message,
+
+      code: error.code
+
+    });
+
+  }
+
+  if (error.status === 503) {
+
+    return res.status(503).json({
+
+      message: error.message,
+
+      ...(error.code
+        ? { code: error.code }
+        : {})
+
+    });
+
+  }
+
+  if (
+    error.original?.code === 'SQLITE_BUSY' ||
+    error.parent?.code === 'SQLITE_BUSY'
+  ) {
+
+    return res.status(503).json({
+
+      message:
+        'La base de données est occupée. Vérifie le dossier Envoyés avant de réessayer.'
+
+    });
+
+  }
+
+  return next(error);
 
 }
 
@@ -463,12 +617,14 @@ exports.sendToProspect = async (req, res, next) => {
 
     }
 
-    if (!prospect.email?.trim()) {
+    if (!normalizeEmail(prospect.email)) {
 
       return res.status(400).json({
 
         message:
-          'Ce prospect ne possède pas d’adresse e-mail.'
+          'Ce prospect ne possède pas d’adresse e-mail.',
+
+        code: 'INVALID_RECIPIENT'
 
       });
 
@@ -476,11 +632,14 @@ exports.sendToProspect = async (req, res, next) => {
 
     const { subject, content } = req.body || {};
 
-    await sendAndRecord({
+    return await sendAndRecord({
 
-      recipient: prospect.email.trim(),
+      // Conserver l'adresse brute pour validation.
+
+      recipient: prospect.email,
 
       subject,
+
       content,
 
       contact: {
@@ -497,7 +656,7 @@ exports.sendToProspect = async (req, res, next) => {
 
   } catch (error) {
 
-    handleError(error, res, next);
+    return handleError(error, res, next);
 
   }
 
@@ -538,12 +697,14 @@ exports.sendToClient = async (req, res, next) => {
 
     }
 
-    if (!client.email?.trim()) {
+    if (!normalizeEmail(client.email)) {
 
       return res.status(400).json({
 
         message:
-          'Ce client ne possède pas d’adresse e-mail.'
+          'Ce client ne possède pas d’adresse e-mail.',
+
+        code: 'INVALID_RECIPIENT'
 
       });
 
@@ -551,11 +712,12 @@ exports.sendToClient = async (req, res, next) => {
 
     const { subject, content } = req.body || {};
 
-    await sendAndRecord({
+    return await sendAndRecord({
 
-      recipient: client.email.trim(),
+      recipient: client.email,
 
       subject,
+
       content,
 
       contact: {
@@ -572,7 +734,7 @@ exports.sendToClient = async (req, res, next) => {
 
   } catch (error) {
 
-    handleError(error, res, next);
+    return handleError(error, res, next);
 
   }
 
@@ -589,40 +751,30 @@ exports.sendNew = async (req, res, next) => {
     const {
 
       to,
+
       subject,
+
       content
 
     } = req.body || {};
 
-    if (
+    // Ne pas nettoyer l'adresse avant
+    // d'avoir vérifié les caractères interdits.
 
-      typeof to !== 'string' ||
+    if (!isValidEmail(to)) {
 
-      !isValidEmail(to.trim())
-
-    ) {
-
-      return res.status(400).json({
-
-        message: 'Adresse e-mail invalide.'
-
-      });
+      return invalidRecipient(res);
 
     }
 
-    const recipient = to.trim();
+    const contact = await findContactByEmail(to);
 
-    const contact = await findContactByEmail(
+    return await sendAndRecord({
 
-      recipient
-
-    );
-
-    await sendAndRecord({
-
-      recipient,
+      recipient: to,
 
       subject,
+
       content,
 
       contact,
@@ -633,7 +785,7 @@ exports.sendNew = async (req, res, next) => {
 
   } catch (error) {
 
-    handleError(error, res, next);
+    return handleError(error, res, next);
 
   }
 
@@ -663,11 +815,34 @@ exports.reply = async (req, res, next) => {
 
     }
 
-    const { subject, content } = req.body || {};
+    const {
 
-    const recipient =
+      subject,
 
-      email.fromEmail?.trim() || '';
+      content,
+
+      confirmLostReply = false
+
+    } = req.body || {};
+
+    if (typeof confirmLostReply !== 'boolean') {
+
+      return res.status(400).json({
+
+        message:
+          'La confirmation de réponse est invalide.'
+
+      });
+
+    }
+
+    const recipient = email.fromEmail;
+
+    if (!isValidEmail(recipient)) {
+
+      return invalidRecipient(res);
+
+    }
 
     let contact = null;
 
@@ -675,11 +850,8 @@ exports.reply = async (req, res, next) => {
     // du message d'origine.
 
     if (
-
       email.prospectId != null ||
-
       email.clientId != null
-
     ) {
 
       contact = {
@@ -700,16 +872,19 @@ exports.reply = async (req, res, next) => {
 
     }
 
-    await sendAndRecord({
+    return await sendAndRecord({
 
       recipient,
 
       subject,
+
       content,
 
       contact,
 
       originalEmail: email,
+
+      confirmLostReply,
 
       res
 
@@ -717,7 +892,7 @@ exports.reply = async (req, res, next) => {
 
   } catch (error) {
 
-    handleError(error, res, next);
+    return handleError(error, res, next);
 
   }
 

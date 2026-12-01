@@ -94,6 +94,12 @@ const Client = sequelize.define('Client', {
   notes: {
     type: DataTypes.TEXT,
     defaultValue: ''
+  },
+
+  doNotContact: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false
   }
 
 }, {

@@ -1,8 +1,7 @@
+
 <div class="pipeline-page">
 
-  <!-- ========================================== -->
   <!-- EN-TETE -->
-  <!-- ========================================== -->
 
   <header class="page-heading">
 
@@ -15,7 +14,7 @@
       <h1>Pipeline commercial</h1>
 
       <p>
-        Visualise et organise tes opportunités.
+        Visualise et organise tes opportunités commerciales actives.
       </p>
 
     </div>
@@ -25,7 +24,7 @@
       @if (!loading() && !loadError()) {
 
         <span class="total-count">
-          {{ totalProspects() }} opportunité(s)
+          {{ totalProspects() }} opportunité(s) active(s)
         </span>
 
       }
@@ -54,9 +53,7 @@
 
   </header>
 
-  <!-- ========================================== -->
   <!-- MESSAGE D'ERREUR -->
-  <!-- ========================================== -->
 
   @if (error()) {
 
@@ -80,9 +77,7 @@
 
   }
 
-  <!-- ========================================== -->
   <!-- CHARGEMENT -->
-  <!-- ========================================== -->
 
   @if (loading()) {
 
@@ -99,10 +94,6 @@
     </div>
 
   } @else if (loadError()) {
-
-    <!-- ======================================== -->
-    <!-- ERREUR DE CHARGEMENT -->
-    <!-- ======================================== -->
 
     <div class="loading-state">
 
@@ -128,9 +119,230 @@
 
   } @else {
 
-    <!-- ======================================== -->
+    <!-- INDICATEURS COMMERCIAUX -->
+
+    <section
+      class="pipeline-overview"
+      aria-label="Indicateurs commerciaux">
+
+      <article class="overview-card">
+
+        <div class="overview-icon opportunities-icon">
+
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <rect x="14" y="14" width="7" height="7" rx="1"/>
+
+          </svg>
+
+        </div>
+
+        <div class="overview-content">
+
+          <span class="overview-label">
+            Opportunités actives
+          </span>
+
+          <strong class="overview-value">
+            {{ totalProspects() }}
+          </strong>
+
+          <small class="overview-description">
+            Prospects dans le pipeline
+          </small>
+
+        </div>
+
+      </article>
+
+      <article class="overview-card">
+
+        <div class="overview-icon revenue-icon">
+
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+
+            <rect x="3" y="4" width="18" height="13" rx="2"/>
+            <path d="M8 21h8"/>
+            <path d="M12 17v4"/>
+
+          </svg>
+
+        </div>
+
+        <div class="overview-content">
+
+          <span class="overview-label">
+            Créations potentielles
+          </span>
+
+          <strong class="overview-value financial-value">
+
+            {{ formatCurrency(potentialCreationRevenue()) }}
+
+          </strong>
+
+          <small class="overview-description">
+            Prestations ponctuelles estimées
+          </small>
+
+        </div>
+
+      </article>
+
+      <article class="overview-card">
+
+        <div class="overview-icon revenue-icon">
+
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+
+            <path d="M20 7v5h-5"/>
+            <path d="M4 17v-5h5"/>
+            <path d="M6 7a7 7 0 0 1 12-1l2 6"/>
+            <path d="M4 12l2 6a7 7 0 0 0 12-1"/>
+
+          </svg>
+
+        </div>
+
+        <div class="overview-content">
+
+          <span class="overview-label">
+            Abonnements potentiels
+          </span>
+
+          <strong class="overview-value financial-value">
+
+            {{ formatCurrency(potentialMonthlyRevenue()) }}
+
+            <small>/ mois</small>
+
+          </strong>
+
+          <small class="overview-description">
+
+            {{ formatCurrency(potentialAnnualRevenue()) }}
+            annualisés
+
+          </small>
+
+        </div>
+
+      </article>
+
+    </section>
+
+    <p class="financial-disclaimer">
+
+      Estimations non pondérées, calculées sur les montants
+      renseignés des opportunités actives.
+      Ces revenus ne sont pas encore acquis.
+
+    </p>
+
+    <!-- PROSPECTS HORS PIPELINE -->
+
+    <section
+      class="excluded-prospects"
+      aria-label="Prospects hors pipeline">
+
+      <div class="excluded-heading">
+
+        <div class="excluded-icon">
+
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+
+            <rect x="3" y="3" width="18" height="5" rx="1"/>
+            <path d="M5 8v12h14V8"/>
+            <path d="M10 12h4"/>
+
+          </svg>
+
+        </div>
+
+        <div class="excluded-content">
+
+          <strong>
+
+            {{ excludedProspectCount() }}
+            prospect(s) hors pipeline
+
+          </strong>
+
+          <p>
+            Les opportunités perdues et les contacts protégés
+            sont exclus des colonnes et des estimations.
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="excluded-actions">
+
+        <span class="excluded-count lost-count">
+
+          {{ lostProspectCount() }} perdu(s)
+
+        </span>
+
+        <span class="excluded-count protected-count">
+
+          {{ blockedProspectCount() }} protégé(s)
+
+        </span>
+
+        <a
+          routerLink="/prospects"
+          class="secondary-btn">
+
+          Voir les prospects →
+
+        </a>
+
+      </div>
+
+    </section>
+
     <!-- CONVERSIONS A FINALISER -->
-    <!-- ======================================== -->
 
     @if (pendingConversions().length > 0) {
 
@@ -185,9 +397,7 @@
 
     }
 
-    <!-- ======================================== -->
     <!-- AIDE A L'UTILISATION -->
-    <!-- ======================================== -->
 
     <div class="pipeline-toolbar">
 
@@ -261,9 +471,7 @@
 
     </div>
 
-    <!-- ======================================== -->
     <!-- PIPELINE COMMERCIAL -->
-    <!-- ======================================== -->
 
     <div
       class="kanban-board"
@@ -281,9 +489,7 @@
           class="kanban-column"
           [attr.aria-label]="column.status">
 
-          <!-- ================================== -->
           <!-- EN-TETE DE COLONNE -->
-          <!-- ================================== -->
 
           <header
             class="column-header"
@@ -313,9 +519,7 @@
 
           </header>
 
-          <!-- ================================== -->
           <!-- CONTENU DE COLONNE -->
-          <!-- ================================== -->
 
           <div
             class="column-content"
@@ -333,9 +537,7 @@
               track prospect.id
             ) {
 
-              <!-- ============================== -->
               <!-- CARTE PROSPECT -->
-              <!-- ============================== -->
 
               <article
                 class="prospect-card"
@@ -422,9 +624,7 @@
 
                 </p>
 
-                <!-- ============================ -->
                 <!-- POTENTIEL COMMERCIAL -->
-                <!-- ============================ -->
 
                 @if (
                   prospect.creationQuote != null ||
@@ -478,9 +678,7 @@
 
                 }
 
-                <!-- ============================ -->
                 <!-- PROCHAINE RELANCE -->
-                <!-- ============================ -->
 
                 @if (prospect.nextFollowUp) {
 
@@ -513,9 +711,7 @@
 
                 }
 
-                <!-- ============================ -->
                 <!-- CHANGEMENT DE STATUT -->
-                <!-- ============================ -->
 
                 <div class="card-status">
 
@@ -569,9 +765,7 @@
 
                 </div>
 
-                <!-- ============================ -->
                 <!-- ENREGISTREMENT -->
-                <!-- ============================ -->
 
                 @if (
                   isMovingProspect(prospect.id)
@@ -593,9 +787,7 @@
 
             } @empty {
 
-              <!-- ============================== -->
               <!-- COLONNE VIDE -->
-              <!-- ============================== -->
 
               <div class="empty-column">
 

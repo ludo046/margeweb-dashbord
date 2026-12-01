@@ -1,3 +1,4 @@
+
 const { DataTypes, QueryTypes } = require('sequelize');
 
 const sequelize = require('../config/database');
@@ -12,7 +13,10 @@ const migrations = [
   require('./002-subscriptions'),
   require('./003-quotes'),
   require('./004-company-settings'),
-  require('./005-authentication')
+  require('./005-authentication'),
+  require('./006-prospect-loss'),
+  require('./007-contact-suppressions'),
+  require('./008-client-contact-protection')
 ];
 
 // ==========================================

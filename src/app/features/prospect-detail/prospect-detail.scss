@@ -1386,3 +1386,851 @@ textarea {
   }
 
 }
+
+
+// ==========================================
+// GESTION COMMERCIALE - PROSPECTS PERDUS
+// ==========================================
+
+.commercial-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  margin-top: 12px;
+}
+
+.lost-badge,
+.blocked-badge {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 6px 11px;
+
+  border: 1px solid;
+  border-radius: 6px;
+
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.lost-badge {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.blocked-badge {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
+// ==========================================
+// BOUTONS COMMERCIAUX
+// ==========================================
+
+.reactivate-btn,
+.lost-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 42px;
+
+  padding: 11px 18px;
+
+  border: 1px solid;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.reactivate-btn {
+  background: #15803d;
+  color: #ffffff;
+  border-color: #15803d;
+
+  &:hover:not(:disabled) {
+    background: #166534;
+    border-color: #166534;
+  }
+}
+
+.lost-action-btn {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+
+  &:hover:not(:disabled) {
+    background: #fee2e2;
+    border-color: #fca5a5;
+  }
+}
+
+// ==========================================
+// BANDEAUX COMMERCIAUX
+// ==========================================
+
+.lost-banner,
+.blocked-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  min-width: 0;
+
+  padding: 20px;
+  margin-bottom: 25px;
+
+  border: 1px solid;
+  border-radius: 12px;
+
+  overflow-wrap: anywhere;
+}
+
+.lost-banner {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.blocked-banner {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
+.lost-banner-icon,
+.blocked-banner-icon,
+.lost-modal-icon,
+.reactivate-modal-icon {
+  display: grid;
+  place-items: center;
+
+  width: 44px;
+  height: 44px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.lost-banner-icon,
+.lost-modal-icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.blocked-banner-icon {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.reactivate-modal-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.commercial-banner-content {
+  flex: 1;
+  min-width: 0;
+
+  > strong {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  p {
+    margin: 6px 0 0;
+
+    color: inherit;
+
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .commercial-banner-note {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+}
+
+.lost-banner-details {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 12px;
+
+  margin-top: 16px;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    padding: 12px;
+
+    background: #ffffff80;
+
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+  }
+
+  span {
+    font-size: 11px;
+    font-weight: 500;
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+// ==========================================
+// NOTIFICATIONS
+// ==========================================
+
+.commercial-success {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  padding: 12px 16px;
+  margin-bottom: 20px;
+
+  background: #f0fdf4;
+  color: #166534;
+
+  border: 1px solid #bbf7d0;
+  border-radius: 9px;
+
+  font-size: 13px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+
+  button {
+    display: grid;
+    place-items: center;
+
+    width: 36px;
+    height: 36px;
+
+    flex-shrink: 0;
+
+    padding: 0;
+
+    background: transparent;
+    color: inherit;
+
+    border: 0;
+    border-radius: 7px;
+
+    font-size: 23px;
+
+    cursor: pointer;
+
+    &:hover {
+      background: #dcfce7;
+    }
+  }
+}
+
+// ==========================================
+// VALEURS COMMERCIALES
+// ==========================================
+
+.field {
+  .status-lost {
+    display: inline-flex;
+
+    width: fit-content;
+
+    padding: 5px 10px;
+
+    background: #fef2f2;
+    color: #b91c1c;
+
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .lost-reason-value {
+    color: #b91c1c;
+  }
+
+  .blocked-value,
+  .followup-disabled {
+    color: #c2410c;
+  }
+
+  .contact-allowed-value {
+    color: #15803d;
+  }
+
+  .email-blocked-label {
+    display: inline-flex;
+
+    width: fit-content;
+
+    margin-top: 7px;
+    padding: 4px 8px;
+
+    background: #fff7ed;
+    color: #9a3412;
+
+    border: 1px solid #fed7aa;
+    border-radius: 5px;
+
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+// ==========================================
+// PANNEAU DE GESTION COMMERCIALE
+// ==========================================
+
+.commercial-actions-panel {
+  margin-top: 25px;
+}
+
+.commercial-actions-heading {
+  margin-bottom: 18px;
+
+  h2 {
+    margin-bottom: 6px;
+  }
+
+  p {
+    margin: 0;
+
+    color: #64748b;
+
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+.commercial-action-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.commercial-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+
+  min-width: 0;
+
+  padding: 20px 0;
+
+  border-top: 1px solid $border;
+
+  &:last-child {
+    padding-bottom: 0;
+  }
+
+  > button,
+  > .blocked-badge {
+    flex-shrink: 0;
+  }
+}
+
+.commercial-action-description {
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    color: $navy;
+
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 6px 0 0;
+
+    color: #64748b;
+
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+// ==========================================
+// FORMULAIRE ET PROTECTION
+// ==========================================
+
+.field-hint {
+  margin: 8px 0 0;
+
+  color: #64748b;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.protection-hint {
+  color: #c2410c;
+}
+
+.lost-form-summary,
+.reactivation-summary,
+.blocked-address-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 14px;
+  margin: 14px 0;
+
+  background: $surface-light;
+
+  border: 1px solid $border;
+  border-radius: 9px;
+
+  overflow-wrap: anywhere;
+
+  span {
+    color: #64748b;
+
+    font-size: 12px;
+  }
+
+  strong {
+    color: $navy;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    &:not(:last-child) {
+      margin-bottom: 8px;
+    }
+  }
+}
+
+.protection-panel {
+  grid-column: 1 / -1;
+}
+
+.panel .opposition-option,
+.opposition-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  margin: 0;
+  padding: 15px;
+
+  background: $surface-light;
+
+  border: 1px solid $border;
+  border-radius: 9px;
+
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    appearance: auto;
+
+    width: 18px;
+    height: 18px;
+
+    min-width: 18px;
+    min-height: 18px;
+
+    flex-shrink: 0;
+
+    margin: 2px 0 0;
+    padding: 0;
+
+    accent-color: #c2410c;
+
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+}
+
+.opposition-option-content {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    color: $navy;
+
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  > span {
+    color: #64748b;
+
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+}
+
+.opposition-warning {
+  padding: 13px 15px;
+  margin-top: 12px;
+
+  background: #fff7ed;
+  color: #9a3412;
+
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+
+  font-size: 12px;
+  line-height: 1.6;
+
+  strong {
+    color: inherit;
+  }
+
+  p {
+    margin: 6px 0 0;
+
+    color: inherit;
+
+    font-size: inherit;
+  }
+}
+
+// ==========================================
+// MESSAGERIE PROTEGEE
+// ==========================================
+
+.mail-blocked-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  flex: 1 1 260px;
+  min-width: 0;
+
+  padding: 14px 16px;
+
+  background: #fff7ed;
+  color: #9a3412;
+
+  border: 1px solid #fed7aa;
+  border-radius: 9px;
+
+  strong {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 5px 0 0;
+
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}
+
+.mail-blocked-icon {
+  display: grid;
+  place-items: center;
+
+  width: 30px;
+  height: 30px;
+
+  flex-shrink: 0;
+
+  background: #ffedd5;
+  color: #c2410c;
+
+  border-radius: 50%;
+
+  font-size: 18px;
+  font-weight: 700;
+}
+
+// ==========================================
+// HISTORIQUE PROTEGE
+// ==========================================
+
+.history-protection-notice {
+  padding: 16px 18px;
+  margin-bottom: 15px;
+
+  background: $surface-light;
+
+  border: 1px solid $border;
+  border-radius: 10px;
+
+  strong {
+    color: $navy;
+
+    font-size: 14px;
+  }
+
+  p {
+    margin: 6px 0 0;
+
+    color: #64748b;
+
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}
+
+// ==========================================
+// MODALES COMMERCIALES
+// ==========================================
+
+.commercial-modal {
+  max-width: 520px;
+}
+
+.commercial-modal-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  padding: 16px;
+  margin: 18px 0;
+
+  background: $surface-light;
+  color: $navy;
+
+  border: 1px solid $border;
+  border-radius: 9px;
+
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.commercial-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  margin: 20px 0;
+
+  label {
+    color: $navy;
+
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  select {
+    box-sizing: border-box;
+
+    width: 100%;
+    min-height: 44px;
+
+    padding: 11px 13px;
+
+    background: $surface;
+    color: $navy;
+
+    border: 1px solid $border;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 14px;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.opposition-section {
+  margin: 18px 0;
+}
+
+.commercial-modal .error-message {
+  margin-top: 15px;
+}
+
+// ==========================================
+// RESPONSIVE - GESTION COMMERCIALE
+// ==========================================
+
+@container (max-width: 600px) {
+
+  .commercial-badges {
+    gap: 6px;
+  }
+
+  .lost-banner,
+  .blocked-banner {
+    gap: 12px;
+
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+
+  .lost-banner-icon,
+  .blocked-banner-icon {
+    width: 32px;
+    height: 32px;
+
+    font-size: 20px;
+  }
+
+  .commercial-banner-content {
+    > strong {
+      font-size: 14px;
+    }
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  .lost-banner-details {
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: 8px;
+
+    > div {
+      padding: 10px;
+    }
+  }
+
+  .commercial-actions-panel {
+    margin-top: 18px;
+  }
+
+  .commercial-action-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+
+    padding: 16px 0;
+
+    > button {
+      width: 100%;
+      min-height: 46px;
+    }
+
+    > .blocked-badge {
+      align-self: flex-start;
+    }
+  }
+
+  .header-actions .reactivate-btn {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .mail-blocked-notice {
+    flex: none;
+  }
+
+  .commercial-success {
+    padding: 10px 12px;
+  }
+
+  .opposition-option {
+    padding: 12px;
+  }
+
+}
+
+@container (max-width: 350px) {
+
+  .lost-banner,
+  .blocked-banner {
+    flex-direction: column;
+    gap: 10px;
+
+    padding: 12px;
+  }
+
+  .commercial-banner-content {
+    width: 100%;
+  }
+
+  .lost-badge,
+  .blocked-badge {
+    font-size: 11px;
+  }
+
+}
+
+// ==========================================
+// RESPONSIVE - MODALES COMMERCIALES
+// ==========================================
+
+@media (max-width: 600px) {
+
+  .commercial-modal-field select {
+    min-height: 46px;
+
+    font-size: 16px;
+  }
+
+  .commercial-modal-summary {
+    padding: 12px;
+
+    font-size: 12px;
+  }
+
+  .lost-modal-icon,
+  .reactivate-modal-icon {
+    width: 40px;
+    height: 40px;
+
+    font-size: 22px;
+  }
+
+}
+
+// ==========================================
+// REDUCTION DES ANIMATIONS
+// ==========================================
+
+@media (prefers-reduced-motion: reduce) {
+
+  .reactivate-btn,
+  .lost-action-btn {
+    transition: none;
+  }
+
+}

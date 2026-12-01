@@ -8,6 +8,8 @@ import { RouterLink } from '@angular/router';
 import { CurrencyPipe } from '@angular/common';
 
 import {
+  Prospect,
+  ProspectStatus,
   ProspectsService
 } from '../../core/services/prospects';
 
@@ -31,6 +33,10 @@ import {
 })
 export class Dashboard {
 
+  // ==========================================
+  // SERVICES
+  // ==========================================
+
   private readonly service = inject(ProspectsService);
 
   private readonly clientsService = inject(
@@ -42,7 +48,18 @@ export class Dashboard {
   );
 
   // ==========================================
-  // CHARGEMENT DES DONNÉES COMMERCIALES
+  // STATUTS COMMERCIAUX ACTIFS
+  // ==========================================
+
+  private readonly commercialStatuses: ProspectStatus[] = [
+    'À contacter',
+    'Contacté',
+    'À relancer',
+    'En discussion'
+  ];
+
+  // ==========================================
+  // CHARGEMENT DES DONNEES COMMERCIALES
   // ==========================================
 
   readonly loading = computed(() =>
@@ -112,8 +129,6 @@ export class Dashboard {
     )
   );
 
-  // Anciennes conversions à finaliser
-
   readonly pendingConversions = computed(() =>
     this.prospects().filter(
       prospect => prospect.status === 'Client'
@@ -121,12 +136,128 @@ export class Dashboard {
   );
 
   // ==========================================
-  // OPPORTUNITÉS COMMERCIALES
+  // PROTECTION DES CONTACTS
+  // ==========================================
+
+  private normalizeEmail(
+    email: string | null | undefined
+  ): string {
+
+    return (email ?? '').trim().toLowerCase();
+
+  }
+
+  private readonly protectedEmails = computed(() => {
+
+    const emails = new Set<string>();
+
+    for (const prospect of this.service.prospects()) {
+
+      if (prospect.doNotContact) {
+
+        const email = this.normalizeEmail(
+          prospect.email
+        );
+
+        if (email) {
+          emails.add(email);
+        }
+
+      }
+
+    }
+
+    for (const client of this.allClients()) {
+
+      if (client.doNotContact) {
+
+        const email = this.normalizeEmail(
+          client.email
+        );
+
+        if (email) {
+          emails.add(email);
+        }
+
+      }
+
+    }
+
+    return emails;
+
+  });
+
+  isProtectedProspect(prospect: Prospect): boolean {
+
+    if (prospect.doNotContact) {
+      return true;
+    }
+
+    const email = this.normalizeEmail(
+      prospect.email
+    );
+
+    return !!email &&
+      this.protectedEmails().has(email);
+
+  }
+
+  // ==========================================
+  // PROSPECTS PERDUS
+  // ==========================================
+
+  readonly lostProspects = computed(() =>
+    this.prospects().filter(
+      prospect => prospect.status === 'Perdu'
+    )
+  );
+
+  readonly lostProspectCount = computed(() =>
+    this.lostProspects().length
+  );
+
+  // ==========================================
+  // PROSPECTS PROTEGES
+  // ==========================================
+
+  readonly blockedProspects = computed(() =>
+    this.prospects().filter(
+      prospect =>
+        this.isProtectedProspect(prospect)
+    )
+  );
+
+  readonly blockedProspectCount = computed(() =>
+    this.blockedProspects().length
+  );
+
+  // ==========================================
+  // PROSPECTS HORS PIPELINE
+  // ==========================================
+
+  readonly excludedProspects = computed(() =>
+    this.prospects().filter(
+      prospect =>
+        prospect.status === 'Perdu' ||
+        this.isProtectedProspect(prospect)
+    )
+  );
+
+  readonly excludedProspectCount = computed(() =>
+    this.excludedProspects().length
+  );
+
+  // ==========================================
+  // OPPORTUNITES COMMERCIALES ACTIVES
   // ==========================================
 
   readonly commercialProspects = computed(() =>
     this.prospects().filter(
-      prospect => prospect.status !== 'Client'
+      prospect =>
+        this.commercialStatuses.includes(
+          prospect.status
+        ) &&
+        !this.isProtectedProspect(prospect)
     )
   );
 
@@ -165,14 +296,28 @@ export class Dashboard {
   );
 
   // ==========================================
+  // NORMALISATION DES MONTANTS
+  // ==========================================
+
+  private normalizeAmount(value: unknown): number {
+
+    const amount = Number(value ?? 0);
+
+    return Number.isFinite(amount) && amount >= 0
+      ? amount
+      : 0;
+
+  }
+
+  // ==========================================
   // POTENTIEL FINANCIER COMMERCIAL
   // ==========================================
 
   readonly potentialRevenue = computed(() =>
     this.commercialProspects().reduce(
       (total, prospect) =>
-        total + Number(
-          prospect.monthlySubscription ?? 0
+        total + this.normalizeAmount(
+          prospect.monthlySubscription
         ),
       0
     )
@@ -181,11 +326,15 @@ export class Dashboard {
   readonly potentialQuotes = computed(() =>
     this.commercialProspects().reduce(
       (total, prospect) =>
-        total + Number(
-          prospect.creationQuote ?? 0
+        total + this.normalizeAmount(
+          prospect.creationQuote
         ),
       0
     )
+  );
+
+  readonly potentialAnnualRevenue = computed(() =>
+    this.potentialRevenue() * 12
   );
 
   // ==========================================
@@ -207,15 +356,11 @@ export class Dashboard {
     this.subscriptionStats() !== null
   );
 
-  // Nombre total d'abonnements, historique inclus
-
   readonly totalSubscriptions = computed(() =>
     this.subscriptionsReady()
       ? this.subscriptionStats()!.total
       : null
   );
-
-  // Abonnements générant des revenus récurrents
 
   readonly activeSubscriptions = computed(() =>
     this.subscriptionsReady()
@@ -223,15 +368,11 @@ export class Dashboard {
       : null
   );
 
-  // Abonnements à venir
-
   readonly upcomingSubscriptions = computed(() =>
     this.subscriptionsReady()
       ? this.subscriptionStats()!.upcoming
       : null
   );
-
-  // Abonnements suspendus
 
   readonly suspendedSubscriptions = computed(() =>
     this.subscriptionsReady()
@@ -239,15 +380,11 @@ export class Dashboard {
       : null
   );
 
-  // Abonnements résiliés
-
   readonly cancelledSubscriptions = computed(() =>
     this.subscriptionsReady()
       ? this.subscriptionStats()!.cancelled
       : null
   );
-
-  // Abonnements dont la date de fin est dépassée
 
   readonly expiredSubscriptions = computed(() =>
     this.subscriptionsReady()
@@ -256,10 +393,8 @@ export class Dashboard {
   );
 
   // ==========================================
-  // REVENUS RÉCURRENTS
+  // REVENUS RECURRENTS
   // ==========================================
-
-  // Monthly Recurring Revenue
 
   readonly monthlyRevenue = computed(() =>
     this.subscriptionsReady()
@@ -267,15 +402,11 @@ export class Dashboard {
       : null
   );
 
-  // Annual Recurring Revenue
-
   readonly annualRevenue = computed(() =>
     this.subscriptionsReady()
       ? this.subscriptionStats()!.arr
       : null
   );
-
-  // Revenu mensuel moyen par abonnement actif
 
   readonly averageMonthlyRevenue = computed(() =>
     this.subscriptionsReady()
@@ -284,18 +415,14 @@ export class Dashboard {
   );
 
   // ==========================================
-  // ÉCHÉANCES DES ABONNEMENTS
+  // ECHEANCES DES ABONNEMENTS
   // ==========================================
-
-  // Échéances prévues dans les 30 prochains jours
 
   readonly upcomingBilling = computed(() =>
     this.subscriptionsReady()
       ? this.subscriptionStats()!.upcomingBilling
       : null
   );
-
-  // Échéances dont la date est dépassée
 
   readonly overdueBilling = computed(() =>
     this.subscriptionsReady()
@@ -317,7 +444,7 @@ export class Dashboard {
   );
 
   // ==========================================
-  // RÉPARTITION DES ABONNEMENTS
+  // REPARTITION DES ABONNEMENTS
   // ==========================================
 
   readonly billingDistribution = computed(() => {
@@ -358,7 +485,7 @@ export class Dashboard {
   });
 
   // ==========================================
-  // TAUX DE CONVERSION
+  // TAUX DE CONVERSION HISTORIQUE
   // ==========================================
 
   readonly conversionRate = computed(() => {

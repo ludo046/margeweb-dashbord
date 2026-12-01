@@ -23,9 +23,15 @@
 
     <form
       #mailForm="ngForm"
-      (ngSubmit)="mailForm.valid && send()">
+      (ngSubmit)="
+        mailForm.valid &&
+        !sendingBlocked() &&
+        send()
+      ">
 
       <div class="mail-fields">
+
+        <!-- EXPEDITEUR -->
 
         <div class="mail-field">
 
@@ -38,6 +44,8 @@
             readonly>
 
         </div>
+
+        <!-- DESTINATAIRE -->
 
         <div class="mail-field">
 
@@ -61,11 +69,147 @@
             (ngModelChange)="recipient = $event; onFieldChange()"
             [readonly]="recipientLocked()"
             [disabled]="busy() || sendConfirmed()"
+            [attr.aria-describedby]="
+              protectionMessage()
+                ? 'mail-protection-message'
+                : null
+            "
             placeholder="contact@exemple.fr"
             required
             email>
 
         </div>
+
+        <!-- ====================================== -->
+        <!-- PROTECTION COMMERCIALE                  -->
+        <!-- ====================================== -->
+
+        @if (protectionMessage() && !sendConfirmed()) {
+
+          <div
+            id="mail-protection-message"
+            class="mail-protection"
+            [class.protection-blocked]="contactBlocked()"
+            [class.protection-lost]="
+              prospectLost() &&
+              !contactBlocked() &&
+              !lostReply()
+            "
+            [class.protection-reply]="lostReply()"
+            role="status"
+            aria-live="polite">
+
+            <div class="protection-icon">
+
+              @if (contactBlocked()) {
+
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+
+                  <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                  <path d="M12 8v4"/>
+                  <path d="M12 16h.01"/>
+
+                </svg>
+
+              } @else if (lostReply()) {
+
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+
+                  <path d="m9 10-5 5 5 5"/>
+                  <path d="M4 15h11a5 5 0 0 0 0-10h-2"/>
+
+                </svg>
+
+              } @else {
+
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true">
+
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="m9 9 6 6"/>
+                  <path d="m15 9-6 6"/>
+
+                </svg>
+
+              }
+
+            </div>
+
+            <div class="protection-content">
+
+              <strong>
+
+                @if (contactBlocked()) {
+
+                  Contact protégé — Envoi interdit
+
+                } @else if (lostReply()) {
+
+                  Réponse non commerciale uniquement
+
+                } @else {
+
+                  Prospect perdu — Envoi interdit
+
+                }
+
+              </strong>
+
+              <p>{{ protectionMessage() }}</p>
+
+              @if (sendingBlocked()) {
+
+                <small>
+
+                  Vous pouvez conserver, modifier ou
+                  supprimer ce brouillon.
+
+                </small>
+
+              } @else if (lostReply()) {
+
+                <small>
+
+                  Une confirmation spécifique sera
+                  demandée avant l'envoi.
+
+                </small>
+
+              }
+
+            </div>
+
+          </div>
+
+        }
+
+        <!-- OBJET -->
 
         <div class="mail-field">
 
@@ -84,6 +228,8 @@
 
         </div>
 
+        <!-- MESSAGE -->
+
         <div class="mail-field">
 
           <label for="content">Message</label>
@@ -101,7 +247,7 @@
 
         </div>
 
-        <!-- Client archivé -->
+        <!-- CLIENT ARCHIVE -->
 
         @if (clientArchived()) {
 
@@ -116,7 +262,7 @@
 
         }
 
-        <!-- Erreur de rédaction ou d'envoi -->
+        <!-- ERREUR DE REDACTION OU D'ENVOI -->
 
         @if (error() && !clientArchived()) {
 
@@ -128,7 +274,7 @@
 
         }
 
-        <!-- État de sauvegarde -->
+        <!-- ETAT DE SAUVEGARDE -->
 
         <div
           class="save-status"
@@ -211,7 +357,9 @@
 
       </div>
 
-      <!-- Actions -->
+      <!-- ======================================== -->
+      <!-- ACTIONS                                  -->
+      <!-- ======================================== -->
 
       <footer class="mail-footer">
 
@@ -259,21 +407,61 @@
           <button
             type="submit"
             class="primary-btn"
+            [class.send-blocked-btn]="sendingBlocked()"
+            [class.lost-reply-btn]="lostReply()"
             [disabled]="
               mailForm.invalid ||
               busy() ||
-              clientArchived() ||
+              sendingBlocked() ||
               sendConfirmed() ||
               !recipient.trim() ||
               !subject.trim() ||
               !content.trim()
             ">
 
-            {{ sendConfirmed()
-              ? '✓ Envoyé'
-              : sending()
-                ? 'Envoi en cours...'
-                : '✉ Envoyer' }}
+            @if (sendConfirmed()) {
+
+              ✓ Envoyé
+
+            } @else if (sending()) {
+
+              Envoi en cours...
+
+            } @else if (sendingBlocked()) {
+
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+
+                <rect
+                  x="5"
+                  y="11"
+                  width="14"
+                  height="10"
+                  rx="2"/>
+
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+
+              </svg>
+
+              Envoi bloqué
+
+            } @else if (lostReply()) {
+
+              Répondre
+
+            } @else {
+
+              ✉ Envoyer
+
+            }
 
           </button>
 

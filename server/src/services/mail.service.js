@@ -1,3 +1,4 @@
+
 const nodemailer = require('nodemailer');
 
 const transporter = nodemailer.createTransport({
@@ -23,6 +24,100 @@ const mimeTransporter = nodemailer.createTransport({
   newline: 'windows'
 });
 
+// Création d'une erreur de messagerie
+
+function createMailError(message, status, code) {
+
+  const error = new Error(message);
+
+  error.status = status;
+  error.code = code;
+
+  return error;
+
+}
+
+// Normalisation d'une adresse email
+
+function normalizeEmail(value) {
+
+  if (typeof value !== 'string') {
+    return '';
+  }
+
+  return value.trim().toLowerCase();
+
+}
+
+// Validation stricte d'une adresse unique
+
+function isValidEmail(value) {
+
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  // Refuser les caractères de contrôle
+
+  if (/[\x00-\x1F\x7F]/.test(value)) {
+    return false;
+  }
+
+  const email = normalizeEmail(value);
+
+  if (!email || email.length > 254) {
+    return false;
+  }
+
+  const parts = email.split('@');
+
+  if (parts.length !== 2) {
+    return false;
+  }
+
+  const [localPart, domain] = parts;
+
+  if (
+    !localPart ||
+    localPart.length > 64 ||
+    !domain ||
+    domain.length > 253
+  ) {
+    return false;
+  }
+
+  // Partie locale : format dot-atom ASCII
+
+  const localPattern =
+    /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+
+  if (!localPattern.test(localPart)) {
+    return false;
+  }
+
+  // Domaine : au moins deux labels DNS valides
+
+  const labels = domain.split('.');
+
+  if (labels.length < 2) {
+    return false;
+  }
+
+  const domainPattern =
+    /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+  if (
+    !labels.every(label =>
+      domainPattern.test(label)
+    )
+  ) {
+    return false;
+  }
+
+  return true;
+
+}
+
 // Vérification SMTP
 
 async function verifyConnection() {
@@ -44,20 +139,34 @@ async function sendMail({
   references
 }) {
 
+  // Vérifier la configuration SMTP
+
   if (
     !process.env.SMTP_USER ||
     !process.env.SMTP_PASSWORD
   ) {
 
-    const error = new Error(
-      'Messagerie SMTP non configurée.'
+    throw createMailError(
+      'Messagerie SMTP non configurée.',
+      503,
+      'SMTP_NOT_CONFIGURED'
     );
 
-    error.status = 503;
+  }
 
-    throw error;
+  // Vérifier le destinataire avant génération MIME
+
+  if (!isValidEmail(to)) {
+
+    throw createMailError(
+      'Adresse email du destinataire invalide.',
+      400,
+      'INVALID_RECIPIENT'
+    );
 
   }
+
+  const recipient = normalizeEmail(to);
 
   // Générer le message MIME une seule fois
 
@@ -68,7 +177,10 @@ async function sendMail({
       address: process.env.SMTP_USER
     },
 
-    to,
+    to: {
+      address: recipient
+    },
+
     subject,
     text,
     html,
@@ -76,6 +188,26 @@ async function sendMail({
     references
 
   });
+
+  // Vérifier le destinataire réellement interprété
+  // par Nodemailer avant tout envoi SMTP
+
+  const envelopeRecipients = generated.envelope?.to;
+
+  if (
+    !Array.isArray(envelopeRecipients) ||
+    envelopeRecipients.length !== 1 ||
+    !isValidEmail(envelopeRecipients[0]) ||
+    normalizeEmail(envelopeRecipients[0]) !== recipient
+  ) {
+
+    throw createMailError(
+      'Le destinataire SMTP ne correspond pas au destinataire attendu.',
+      400,
+      'RECIPIENT_MISMATCH'
+    );
+
+  }
 
   // Envoyer le message MIME via SMTP
 
@@ -104,5 +236,7 @@ async function sendMail({
 
 module.exports = {
   verifyConnection,
-  sendMail
+  sendMail,
+  normalizeEmail,
+  isValidEmail
 };

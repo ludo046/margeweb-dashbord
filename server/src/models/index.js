@@ -1,3 +1,4 @@
+
 const sequelize = require('../config/database');
 
 const Prospect = require('./prospect.model');
@@ -11,6 +12,7 @@ const QuoteItem = require('./quote-item.model');
 const QuoteSequence = require('./quote-sequence.model');
 const CompanySettings = require('./company-settings.model');
 const User = require('./user.model');
+const ContactSuppression = require('./contact-suppression.model');
 
 // ==========================================
 // PROSPECTS / INTERACTIONS
@@ -233,6 +235,14 @@ QuoteItem.belongsTo(Quote, {
 });
 
 // ==========================================
+// REGISTRE DES OPPOSITIONS
+// ==========================================
+
+// ContactSuppression reste indépendant des prospects.
+// Une suppression ou une modification de fiche
+// ne doit pas effacer une opposition à la prospection.
+
+// ==========================================
 // EXPORTS
 // ==========================================
 
@@ -248,5 +258,6 @@ module.exports = {
   QuoteItem,
   QuoteSequence,
   CompanySettings,
-  User
+  User,
+  ContactSuppression
 };

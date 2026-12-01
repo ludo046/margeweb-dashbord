@@ -1,3 +1,4 @@
+
 <div class="prospect-detail">
 
   <a routerLink="/prospects" class="back-link">
@@ -18,6 +19,8 @@
 
   } @else if (isNew || prospect()) {
 
+    <!-- EN-TÊTE -->
+
     <header class="detail-header">
 
       <div>
@@ -28,7 +31,9 @@
             ? 'NOUVELLE OPPORTUNITÉ'
             : isConverted()
               ? 'ARCHIVE COMMERCIALE'
-              : 'FICHE PROSPECT' }}
+              : isLost()
+                ? 'OPPORTUNITÉ PERDUE'
+                : 'FICHE PROSPECT' }}
 
         </span>
 
@@ -43,6 +48,30 @@
             : prospect()?.location }}
 
         </p>
+
+        @if (!isNew && (isLost() || contactBlocked())) {
+
+          <div class="commercial-badges">
+
+            @if (isLost()) {
+
+              <span class="lost-badge">
+                Perdu
+              </span>
+
+            }
+
+            @if (contactBlocked()) {
+
+              <span class="blocked-badge">
+                Prospection bloquée
+              </span>
+
+            }
+
+          </div>
+
+        }
 
       </div>
 
@@ -63,6 +92,7 @@
           } @else if (clientsLoading()) {
 
             <button
+              type="button"
               class="secondary-btn"
               disabled>
 
@@ -73,6 +103,7 @@
           } @else if (clientsError()) {
 
             <button
+              type="button"
               class="secondary-btn"
               (click)="refreshClients()">
 
@@ -82,25 +113,48 @@
 
           } @else {
 
+            @if (isLost()) {
+
+              <button
+                type="button"
+                class="reactivate-btn"
+                [disabled]="!canReactivate()"
+                (click)="openReactivation()">
+
+                ↻ Réactiver
+
+              </button>
+
+            } @else {
+
+              <button
+                type="button"
+                class="convert-btn"
+                [disabled]="!canConvert()"
+                (click)="openConversion()">
+
+                Convertir en client
+
+              </button>
+
+            }
+
+            @if (!contactBlocked()) {
+
+              <button
+                type="button"
+                class="danger-outline-btn"
+                [disabled]="!canDelete() || modalOpen()"
+                (click)="confirmDelete.set(true)">
+
+                Supprimer
+
+              </button>
+
+            }
+
             <button
-              class="convert-btn"
-              [disabled]="!canConvert()"
-              (click)="openConversion()">
-
-              Convertir en client
-
-            </button>
-
-            <button
-              class="danger-outline-btn"
-              [disabled]="!canDelete()"
-              (click)="confirmDelete.set(true)">
-
-              Supprimer
-
-            </button>
-
-            <button
+              type="button"
               class="primary-btn"
               [disabled]="!canEdit()"
               (click)="startEditing()">
@@ -117,7 +171,7 @@
 
     </header>
 
-    <!-- Prospect converti -->
+    <!-- PROSPECT CONVERTI -->
 
     @if (linkedClient(); as client) {
 
@@ -207,7 +261,126 @@
 
     }
 
-    <!-- Erreur hors formulaire -->
+    <!-- ALERTE PROSPECT PERDU -->
+
+    @if (!isNew && isLost()) {
+
+      <div class="lost-banner">
+
+        <div class="lost-banner-icon">
+          ×
+        </div>
+
+        <div class="commercial-banner-content">
+
+          <strong>Ce prospect est perdu</strong>
+
+          <p>
+
+            Les nouvelles sollicitations commerciales
+            et les relances sont désactivées.
+
+            Les informations et l'historique
+            du prospect restent disponibles.
+
+          </p>
+
+          <div class="lost-banner-details">
+
+            <div>
+
+              <span>Motif de perte</span>
+
+              <strong>
+                {{ lostReason() || 'Non renseigné' }}
+              </strong>
+
+            </div>
+
+            <div>
+
+              <span>Date de perte</span>
+
+              <strong>
+                {{ formatLostDate(lostAt()) }}
+              </strong>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    }
+
+    <!-- ALERTE OPPOSITION À LA PROSPECTION -->
+
+    @if (!isNew && contactBlocked()) {
+
+      <div class="blocked-banner">
+
+        <div class="blocked-banner-icon">
+          !
+        </div>
+
+        <div class="commercial-banner-content">
+
+          <strong>
+            Opposition à la prospection
+          </strong>
+
+          <p>
+
+            Ce contact est protégé par une opposition
+            à la prospection.
+
+            Les envois commerciaux et les relances
+            sont bloqués.
+
+          </p>
+
+          <p class="commercial-banner-note">
+
+            La réactivation, la modification de
+            l'adresse e-mail ou la conversion en client
+            ne doivent pas lever cette protection.
+
+          </p>
+
+        </div>
+
+      </div>
+
+    }
+
+    <!-- NOTIFICATION COMMERCIALE -->
+
+    @if (commercialMessage()) {
+
+      <div
+        class="commercial-success"
+        role="status">
+
+        <span>
+          ✓ {{ commercialMessage() }}
+        </span>
+
+        <button
+          type="button"
+          aria-label="Fermer la notification"
+          (click)="commercialMessage.set(null)">
+
+          ×
+
+        </button>
+
+      </div>
+
+    }
+
+    <!-- ERREUR HORS FORMULAIRE -->
 
     @if (
       saveError() &&
@@ -221,7 +394,7 @@
 
     }
 
-    <!-- Formulaire -->
+    <!-- FORMULAIRE -->
 
     @if (editing() && draft; as form) {
 
@@ -257,6 +430,8 @@
           class="detail-grid"
           #prospectForm="ngForm"
           (ngSubmit)="prospectForm.valid && save()">
+
+          <!-- INFORMATIONS GÉNÉRALES -->
 
           <section class="panel">
 
@@ -294,6 +469,17 @@
               [(ngModel)]="form.email"
             />
 
+            @if (contactBlocked()) {
+
+              <p class="field-hint protection-hint">
+
+                La modification de cette adresse
+                ne lève pas l'opposition existante.
+
+              </p>
+
+            }
+
             <label for="phone">Téléphone</label>
 
             <input
@@ -316,6 +502,8 @@
 
           </section>
 
+          <!-- SUIVI COMMERCIAL -->
+
           <section class="panel">
 
             <h2>Suivi commercial</h2>
@@ -325,7 +513,16 @@
             <select
               id="status"
               name="status"
+              [disabled]="isLost() || saving()"
               [(ngModel)]="form.status">
+
+              @if (isLost()) {
+
+                <option value="Perdu">
+                  Perdu
+                </option>
+
+              }
 
               @if (isLegacyClient()) {
 
@@ -344,6 +541,34 @@
               }
 
             </select>
+
+            @if (isLost()) {
+
+              <p class="field-hint">
+
+                Utilise l'action Réactiver pour
+                modifier le statut commercial
+                de ce prospect.
+
+              </p>
+
+              <div class="lost-form-summary">
+
+                <span>Motif de perte</span>
+
+                <strong>
+                  {{ lostReason() || 'Non renseigné' }}
+                </strong>
+
+                <span>Date de perte</span>
+
+                <strong>
+                  {{ formatLostDate(lostAt()) }}
+                </strong>
+
+              </div>
+
+            }
 
             <label for="quote">
               Devis création (€)
@@ -381,12 +606,37 @@
               type="date"
               [disabled]="
                 form.status === 'Client' ||
+                form.status === 'Perdu' ||
+                form.doNotContact === true ||
+                contactBlocked() ||
+                saving() ||
                 (!isNew && !relationReady())
               "
               [(ngModel)]="form.nextFollowUp"
             />
 
-            @if (form.status === 'Client') {
+            @if (
+              contactBlocked() ||
+              form.doNotContact === true
+            ) {
+
+              <p class="field-hint protection-hint">
+
+                Les relances sont désactivées en raison
+                de l'opposition à la prospection.
+
+              </p>
+
+            } @else if (form.status === 'Perdu') {
+
+              <p class="field-hint">
+
+                Réactive ce prospect avant de
+                programmer une nouvelle relance.
+
+              </p>
+
+            } @else if (form.status === 'Client') {
 
               <p class="field-hint">
 
@@ -408,6 +658,59 @@
             </textarea>
 
           </section>
+
+          <!-- OPPOSITION À LA CRÉATION -->
+
+          @if (isNew) {
+
+            <section class="panel protection-panel">
+
+              <h2>Protection du contact</h2>
+
+              <label
+                for="new-do-not-contact"
+                class="opposition-option">
+
+                <input
+                  id="new-do-not-contact"
+                  name="doNotContact"
+                  type="checkbox"
+                  [(ngModel)]="form.doNotContact"
+                  [disabled]="saving()"
+                />
+
+                <span class="opposition-option-content">
+
+                  <strong>
+                    Ne plus contacter ce prospect
+                  </strong>
+
+                  <span>
+
+                    À activer si ce contact s'oppose
+                    à la prospection commerciale.
+
+                  </span>
+
+                </span>
+
+              </label>
+
+              @if (form.doNotContact) {
+
+                <p class="opposition-warning">
+
+                  Cette opposition sera enregistrée
+                  dès la création du prospect.
+                  Aucune relance ne sera programmée.
+
+                </p>
+
+              }
+
+            </section>
+
+          }
 
           @if (saveError()) {
 
@@ -455,7 +758,7 @@
 
     } @else if (prospect(); as p) {
 
-      <!-- Consultation de la fiche -->
+      <!-- CONSULTATION DE LA FICHE -->
 
       <div class="detail-grid">
 
@@ -488,6 +791,14 @@
               {{ p.email || 'Non renseigné' }}
             </strong>
 
+            @if (contactBlocked()) {
+
+              <span class="email-blocked-label">
+                Adresse protégée
+              </span>
+
+            }
+
           </div>
 
           <div class="field">
@@ -512,6 +823,8 @@
 
         </section>
 
+        <!-- SUIVI COMMERCIAL -->
+
         <section class="panel">
 
           <h2>
@@ -526,7 +839,9 @@
 
             <span>Statut</span>
 
-            <strong class="status">
+            <strong
+              class="status"
+              [class.status-lost]="isLost()">
 
               {{ isConverted()
                 ? 'Client'
@@ -535,6 +850,32 @@
             </strong>
 
           </div>
+
+          @if (isLost()) {
+
+            <div class="field">
+
+              <span>Motif de perte</span>
+
+              <strong class="lost-reason-value">
+
+                {{ lostReason() || 'Non renseigné' }}
+
+              </strong>
+
+            </div>
+
+            <div class="field">
+
+              <span>Date de perte</span>
+
+              <strong>
+                {{ formatLostDate(lostAt()) }}
+              </strong>
+
+            </div>
+
+          }
 
           <div class="field">
 
@@ -568,13 +909,44 @@
 
             <span>Prochaine relance</span>
 
-            <strong>
+            <strong
+              [class.followup-disabled]="
+                contactBlocked() || isLost()
+              ">
 
               {{ isConverted() || isLegacyClient()
                 ? 'Sans objet'
-                : p.nextFollowUp || 'Non planifiée' }}
+                : contactBlocked()
+                  ? 'Bloquée — opposition'
+                  : isLost()
+                    ? 'Désactivée — prospect perdu'
+                    : p.nextFollowUp || 'Non planifiée' }}
 
             </strong>
+
+          </div>
+
+          <div class="field">
+
+            <span>Protection du contact</span>
+
+            @if (contactBlocked()) {
+
+              <strong class="blocked-value">
+
+                Opposition active
+
+              </strong>
+
+            } @else {
+
+              <strong class="contact-allowed-value">
+
+                Aucune opposition connue
+
+              </strong>
+
+            }
 
           </div>
 
@@ -595,6 +967,170 @@
 
       </div>
 
+      <!-- ACTIONS COMMERCIALES -->
+
+      @if (
+        !isConverted() &&
+        relationReady()
+      ) {
+
+        <section class="panel commercial-actions-panel">
+
+          <div class="commercial-actions-heading">
+
+            <div>
+
+              <h2>Gestion commerciale</h2>
+
+              <p>
+
+                Gère le cycle de vie du prospect
+                et ses préférences de contact.
+
+              </p>
+
+            </div>
+
+          </div>
+
+          <div class="commercial-action-list">
+
+            @if (isLost()) {
+
+              <div class="commercial-action-row">
+
+                <div class="commercial-action-description">
+
+                  <strong>
+                    Réactiver le prospect
+                  </strong>
+
+                  <p>
+
+                    Rouvre cette opportunité commerciale
+                    sans effacer son historique.
+
+                  </p>
+
+                </div>
+
+                <button
+                  type="button"
+                  class="reactivate-btn"
+                  [disabled]="!canReactivate()"
+                  (click)="openReactivation()">
+
+                  ↻ Réactiver
+
+                </button>
+
+              </div>
+
+            } @else if (!isLegacyClient()) {
+
+              <div class="commercial-action-row">
+
+                <div class="commercial-action-description">
+
+                  <strong>
+                    Marquer comme perdu
+                  </strong>
+
+                  <p>
+
+                    Clôture cette opportunité,
+                    renseigne un motif et annule
+                    les relances programmées.
+
+                  </p>
+
+                </div>
+
+                <button
+                  type="button"
+                  class="lost-action-btn"
+                  [disabled]="!canMarkAsLost()"
+                  (click)="openLost()">
+
+                  Marquer comme perdu
+
+                </button>
+
+              </div>
+
+            }
+
+            <div class="commercial-action-row">
+
+              <div class="commercial-action-description">
+
+                <strong>
+                  Opposition à la prospection
+                </strong>
+
+                @if (p.doNotContact) {
+
+                  <p>
+
+                    L'opposition est enregistrée
+                    sur cette fiche. Elle ne peut
+                    pas être levée depuis ce formulaire.
+
+                  </p>
+
+                } @else if (contactBlocked()) {
+
+                  <p>
+
+                    Ce contact bénéficie déjà d'une
+                    protection liée à ses coordonnées.
+
+                    Tu peux également enregistrer
+                    l'opposition directement sur sa fiche.
+
+                  </p>
+
+                } @else {
+
+                  <p>
+
+                    Enregistre une demande de ne plus
+                    recevoir de sollicitations commerciales.
+
+                  </p>
+
+                }
+
+              </div>
+
+              @if (p.doNotContact) {
+
+                <span class="blocked-badge">
+                  Opposition active
+                </span>
+
+              } @else {
+
+                <button
+                  type="button"
+                  class="danger-outline-btn"
+                  [disabled]="!canBlockContact()"
+                  (click)="openBlockContact()">
+
+                  Ne plus contacter
+
+                </button>
+
+              }
+
+            </div>
+
+          </div>
+
+        </section>
+
+      }
+
     }
 
   } @else {
@@ -611,7 +1147,7 @@
 
   }
 
-  <!-- Messagerie et historique -->
+  <!-- MESSAGERIE ET HISTORIQUE -->
 
   @if (prospect(); as currentProspect) {
 
@@ -653,14 +1189,50 @@
             relationReady()
           ) {
 
+            @if (contactBlocked() || isLost()) {
+
+              <div class="mail-blocked-notice">
+
+                <span class="mail-blocked-icon">
+                  !
+                </span>
+
+                <div>
+
+                  <strong>
+
+                    {{ contactBlocked()
+                      ? 'Prospection bloquée'
+                      : 'Prospect perdu' }}
+
+                  </strong>
+
+                  <p>
+
+                    {{ contactBlocked()
+                      ? 'Les nouveaux envois sont bloqués en raison de l’opposition.'
+                      : 'Réactive ce prospect avant de lui envoyer un nouvel e-mail commercial.' }}
+
+                  </p>
+
+                </div>
+
+              </div>
+
+            }
+
             <button
               type="button"
               class="primary-btn"
               [disabled]="!canSendMail()"
               [attr.title]="
-                currentProspect.email?.trim()
-                  ? 'Envoyer un e-mail'
-                  : 'Aucune adresse e-mail renseignée'
+                contactBlocked()
+                  ? 'Opposition à la prospection'
+                  : isLost()
+                    ? 'Prospect perdu'
+                    : currentProspect.email?.trim()
+                      ? 'Envoyer un e-mail'
+                      : 'Aucune adresse e-mail renseignée'
               "
               (click)="openMail()">
 
@@ -673,6 +1245,8 @@
         </div>
 
       }
+
+      <!-- HISTORIQUE -->
 
       <div class="history-section">
 
@@ -705,6 +1279,29 @@
 
         }
 
+        @if (
+          !isConverted() &&
+          (isLost() || contactBlocked())
+        ) {
+
+          <div class="history-protection-notice">
+
+            <strong>
+              Historique commercial conservé
+            </strong>
+
+            <p>
+
+              Les interactions précédentes restent
+              consultables. Les restrictions de contact
+              continuent de s'appliquer.
+
+            </p>
+
+          </div>
+
+        }
+
         @for (
           version of [historyVersion()];
           track version
@@ -712,7 +1309,11 @@
 
           <app-interaction-history
             [prospectId]="currentProspect.id"
-            [readOnly]="historyReadOnly()">
+            [readOnly]="
+              historyReadOnly() ||
+              isLost() ||
+              contactBlocked()
+            ">
           </app-interaction-history>
 
         }
@@ -721,7 +1322,7 @@
 
     }
 
-    <!-- Compositeur -->
+    <!-- COMPOSITEUR -->
 
     @if (mailOpen()) {
 
@@ -736,7 +1337,7 @@
 
   }
 
-  <!-- Confirmation de suppression -->
+  <!-- CONFIRMATION DE SUPPRESSION -->
 
   @if (confirmDelete()) {
 
@@ -803,7 +1404,7 @@
 
   }
 
-  <!-- Confirmation de conversion -->
+  <!-- CONFIRMATION DE CONVERSION -->
 
   @if (confirmConvert()) {
 
@@ -840,7 +1441,28 @@
           <div>✓ Annulation de la prochaine relance</div>
           <div>✓ Fiche prospect en lecture seule</div>
 
+          @if (contactBlocked()) {
+
+            <div>
+              ✓ Conservation de l'opposition
+            </div>
+
+          }
+
         </div>
+
+        @if (contactBlocked()) {
+
+          <div class="opposition-warning">
+
+            La conversion en client ne lève pas
+            l'opposition à la prospection.
+
+            Les restrictions de contact seront conservées.
+
+          </div>
+
+        }
 
         <p class="conversion-note">
 
@@ -878,6 +1500,447 @@
             {{ converting()
               ? 'Conversion en cours...'
               : 'Confirmer la conversion' }}
+
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+  <!-- CONFIRMATION DE PERTE -->
+
+  @if (confirmLost()) {
+
+    <div class="modal-overlay">
+
+      <section
+        class="confirmation-modal commercial-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="lost-title">
+
+        <div class="lost-modal-icon">
+          ×
+        </div>
+
+        <h2 id="lost-title">
+          Marquer comme perdu ?
+        </h2>
+
+        <p>
+
+          Tu es sur le point de clôturer l'opportunité
+          commerciale associée à
+          <strong>{{ prospect()?.name }}</strong>.
+
+        </p>
+
+        <div class="commercial-modal-summary">
+
+          <div>
+            ✓ Historique et coordonnées conservés
+          </div>
+
+          <div>
+            ✓ Relances programmées annulées
+          </div>
+
+          <div>
+            ✓ Nouveaux envois commerciaux bloqués
+          </div>
+
+          <div>
+            ✓ Réactivation possible ultérieurement
+          </div>
+
+        </div>
+
+        <div class="commercial-modal-field">
+
+          <label for="lost-reason">
+            Motif de perte *
+          </label>
+
+          <select
+            id="lost-reason"
+            name="lostReason"
+            required
+            [ngModel]="selectedLostReason()"
+            (ngModelChange)="selectedLostReason.set($event)"
+            [disabled]="markingLost()">
+
+            <option value="">
+              Sélectionner un motif
+            </option>
+
+            @for (reason of lostReasons; track reason) {
+
+              <option [value]="reason">
+                {{ reason }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        <div class="opposition-section">
+
+          <label
+            for="lost-do-not-contact"
+            class="opposition-option">
+
+            <input
+              id="lost-do-not-contact"
+              name="lostDoNotContact"
+              type="checkbox"
+              [ngModel]="lostDoNotContact()"
+              (ngModelChange)="lostDoNotContact.set($event)"
+              [disabled]="
+                markingLost() ||
+                contactBlocked()
+              "
+            />
+
+            <span class="opposition-option-content">
+
+              <strong>
+                Ne plus contacter ce prospect
+              </strong>
+
+              <span>
+
+                À cocher uniquement si ce contact
+                s'oppose à la prospection commerciale.
+
+              </span>
+
+            </span>
+
+          </label>
+
+          @if (lostDoNotContact() || contactBlocked()) {
+
+            <div class="opposition-warning">
+
+              L'opposition restera active même après
+              une réactivation du prospect ou
+              une conversion en client.
+
+            </div>
+
+          }
+
+        </div>
+
+        @if (lostError()) {
+
+          <p class="error-message" role="alert">
+            {{ lostError() }}
+          </p>
+
+        }
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-btn"
+            [disabled]="markingLost()"
+            (click)="cancelLost()">
+
+            Annuler
+
+          </button>
+
+          <button
+            type="button"
+            class="danger-btn"
+            [disabled]="
+              busy() ||
+              !selectedLostReason() ||
+              isConverted() ||
+              isLost() ||
+              !relationReady()
+            "
+            (click)="markAsLost()">
+
+            {{ markingLost()
+              ? 'Enregistrement...'
+              : 'Marquer comme perdu' }}
+
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+  <!-- CONFIRMATION DE RÉACTIVATION -->
+
+  @if (confirmReactivate()) {
+
+    <div class="modal-overlay">
+
+      <section
+        class="confirmation-modal commercial-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reactivate-title">
+
+        <div class="reactivate-modal-icon">
+          ↻
+        </div>
+
+        <h2 id="reactivate-title">
+          Réactiver ce prospect ?
+        </h2>
+
+        <p>
+
+          Tu vas rouvrir l'opportunité commerciale
+          associée à
+          <strong>{{ prospect()?.name }}</strong>.
+
+        </p>
+
+        <div class="reactivation-summary">
+
+          <span>Motif de perte actuel</span>
+
+          <strong>
+            {{ lostReason() || 'Non renseigné' }}
+          </strong>
+
+          <span>Date de perte</span>
+
+          <strong>
+            {{ formatLostDate(lostAt()) }}
+          </strong>
+
+        </div>
+
+        <div class="commercial-modal-field">
+
+          <label for="reactivation-status">
+            Nouveau statut *
+          </label>
+
+          <select
+            id="reactivation-status"
+            name="reactivationStatus"
+            [ngModel]="reactivationStatus()"
+            (ngModelChange)="reactivationStatus.set($event)"
+            [disabled]="reactivating()">
+
+            @for (status of statuses; track status) {
+
+              <option [value]="status">
+                {{ status }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+        @if (contactBlocked()) {
+
+          <div class="opposition-warning">
+
+            <strong>
+              L'opposition restera active.
+            </strong>
+
+            <p>
+
+              La réactivation ne permettra pas
+              de reprendre les envois commerciaux
+              ni de programmer des relances.
+
+            </p>
+
+          </div>
+
+        } @else {
+
+          <p class="conversion-note">
+
+            Aucune relance ne sera automatiquement
+            reprogrammée. Tu pourras en définir
+            une nouvelle depuis la fiche prospect.
+
+          </p>
+
+        }
+
+        @if (reactivationError()) {
+
+          <p class="error-message" role="alert">
+            {{ reactivationError() }}
+          </p>
+
+        }
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-btn"
+            [disabled]="reactivating()"
+            (click)="cancelReactivation()">
+
+            Annuler
+
+          </button>
+
+          <button
+            type="button"
+            class="reactivate-btn"
+            [disabled]="
+              busy() ||
+              !isLost() ||
+              isConverted() ||
+              !relationReady()
+            "
+            (click)="reactivateProspect()">
+
+            {{ reactivating()
+              ? 'Réactivation...'
+              : 'Confirmer la réactivation' }}
+
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  }
+
+  <!-- CONFIRMATION DE L'OPPOSITION -->
+
+  @if (confirmBlockContact()) {
+
+    <div class="modal-overlay">
+
+      <section
+        class="confirmation-modal commercial-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="block-contact-title">
+
+        <div class="warning-icon">
+          !
+        </div>
+
+        <h2 id="block-contact-title">
+          Ne plus contacter ce prospect ?
+        </h2>
+
+        <p>
+
+          Tu vas enregistrer une opposition
+          à la prospection pour
+          <strong>{{ prospect()?.name }}</strong>.
+
+        </p>
+
+        <div class="commercial-modal-summary">
+
+          <div>
+            ✓ Blocage des envois commerciaux
+          </div>
+
+          <div>
+            ✓ Annulation des relances programmées
+          </div>
+
+          <div>
+            ✓ Conservation de l'historique
+          </div>
+
+          <div>
+            ✓ Protection conservée lors d'une conversion
+          </div>
+
+        </div>
+
+        @if (prospect()?.email) {
+
+          <div class="blocked-address-summary">
+
+            <span>Adresse concernée</span>
+
+            <strong>
+              {{ prospect()?.email }}
+            </strong>
+
+          </div>
+
+        }
+
+        <div class="opposition-warning">
+
+          <strong>
+            Protection durable
+          </strong>
+
+          <p>
+
+            Cette opposition ne pourra pas être
+            désactivée depuis la fiche prospect.
+
+            Elle est indépendante du statut commercial.
+
+          </p>
+
+        </div>
+
+        @if (blockContactError()) {
+
+          <p class="error-message" role="alert">
+            {{ blockContactError() }}
+          </p>
+
+        }
+
+        <div class="modal-actions">
+
+          <button
+            type="button"
+            class="secondary-btn"
+            [disabled]="blockingContact()"
+            (click)="cancelBlockContact()">
+
+            Annuler
+
+          </button>
+
+          <button
+            type="button"
+            class="danger-btn"
+            [disabled]="
+              busy() ||
+              isConverted() ||
+              prospect()?.doNotContact === true ||
+              !relationReady()
+            "
+            (click)="blockContact()">
+
+            {{ blockingContact()
+              ? 'Enregistrement...'
+              : 'Confirmer l’opposition' }}
 
           </button>
 

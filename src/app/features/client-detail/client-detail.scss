@@ -2027,3 +2027,233 @@ app-interaction-history {
     animation: none;
   }
 }
+// ==========================================
+// PROTECTION COMMERCIALE DU CLIENT
+// ==========================================
+
+.client-protection {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  margin-bottom: 24px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-left: 4px solid #ea580c;
+  border-radius: 12px;
+  color: #9a3412;
+}
+
+.client-protection-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  background: #ffedd5;
+  color: #c2410c;
+  border-radius: 11px;
+}
+
+.client-protection-content {
+  flex: 1;
+  min-width: 0;
+
+  > strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #9a3412;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  > p {
+    margin: 0 0 8px;
+    color: #9a3412;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  > small {
+    display: block;
+    color: #9a3412;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}
+
+// ==========================================
+// BOUTON D'ENVOI BLOQUÉ
+// ==========================================
+
+.secondary-btn.contact-blocked-btn {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+
+  &:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+  }
+}
+
+// ==========================================
+// OPPOSITION DANS LE FORMULAIRE CLIENT
+// ==========================================
+
+.client-protection-field {
+  min-width: 0;
+  padding: 16px;
+  margin-top: 24px;
+  background: $light;
+  border: 1px solid $border;
+  border-radius: 10px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+
+  &.protection-registered {
+    background: #fff7ed;
+    border-color: #fed7aa;
+  }
+}
+
+.client-protection-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+
+  > input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin: 3px 0 0;
+    accent-color: #c2410c;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $accent;
+      outline-offset: 3px;
+    }
+  }
+
+  > span {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  strong {
+    color: $text;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+
+  small {
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}
+
+.protection-registered {
+  .client-protection-checkbox {
+    cursor: not-allowed;
+
+    strong,
+    small {
+      color: #9a3412;
+    }
+  }
+}
+
+.protection-field-note,
+.protection-field-warning {
+  margin: 12px 0 0;
+  padding: 12px;
+  background: #ffedd5;
+  border: 1px solid #fed7aa;
+  border-radius: 7px;
+  color: #9a3412;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.protection-field-warning {
+  font-weight: 500;
+}
+
+// ==========================================
+// RESPONSIVE — PROTECTION COMMERCIALE
+// ==========================================
+
+@container (max-width: 600px) {
+  .client-protection {
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 18px;
+  }
+
+  .client-protection-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  .client-protection-content {
+    > strong {
+      font-size: 14px;
+    }
+
+    > p {
+      font-size: 12px;
+    }
+
+    > small {
+      font-size: 11px;
+    }
+  }
+
+  .client-protection-field {
+    padding: 14px;
+    margin-top: 18px;
+  }
+
+  .client-protection-checkbox {
+    gap: 10px;
+  }
+}
+
+@container (max-width: 350px) {
+  .client-protection {
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .client-protection-field {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-protection-field {
+    transition: none;
+  }
+}

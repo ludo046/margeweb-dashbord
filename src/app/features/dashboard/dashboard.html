@@ -1,6 +1,7 @@
+
 <div class="dashboard">
 
-  <!-- En-tête -->
+  <!-- EN-TÊTE -->
 
   <header class="topbar">
 
@@ -10,7 +11,9 @@
 
       <h1>Tableau de bord</h1>
 
-      <p>Vue d'ensemble de ton activité commerciale et financière.</p>
+      <p>
+        Vue d'ensemble de ton activité commerciale et financière.
+      </p>
 
     </div>
 
@@ -28,17 +31,19 @@
 
   </header>
 
-  <!-- Chargement des données commerciales -->
+  <!-- CHARGEMENT DES DONNÉES COMMERCIALES -->
 
   @if (loading()) {
 
-    <p class="information">
+    <p class="information" role="status">
+
       Chargement des données commerciales...
+
     </p>
 
   } @else if (error()) {
 
-    <div class="information error">
+    <div class="information error" role="alert">
 
       <strong>
         Impossible de charger les données commerciales.
@@ -59,7 +64,7 @@
 
   } @else {
 
-    <!-- Relances urgentes -->
+    <!-- RELANCES URGENTES -->
 
     @if (urgentFollowUpCount() > 0) {
 
@@ -68,7 +73,9 @@
         <div>
 
           <strong>
+
             {{ urgentFollowUpCount() }} relance(s) à traiter
+
           </strong>
 
           <p>Des prospects attendent ton retour.</p>
@@ -76,14 +83,16 @@
         </div>
 
         <a routerLink="/follow-ups">
+
           Voir les relances →
+
         </a>
 
       </div>
 
     }
 
-    <!-- Conversions à finaliser -->
+    <!-- CONVERSIONS À FINALISER -->
 
     @if (pendingConversions().length > 0) {
 
@@ -92,8 +101,10 @@
         <div>
 
           <strong>
+
             {{ pendingConversions().length }}
             conversion(s) à finaliser
+
           </strong>
 
           <p>
@@ -104,7 +115,9 @@
         </div>
 
         <a routerLink="/prospects">
+
           Voir les prospects →
+
         </a>
 
       </div>
@@ -113,7 +126,9 @@
 
   }
 
-  <!-- Indicateurs principaux -->
+  <!-- ========================================== -->
+  <!-- INDICATEURS PRINCIPAUX                     -->
+  <!-- ========================================== -->
 
   <div class="stats">
 
@@ -121,7 +136,7 @@
       class="stat-card clickable"
       routerLink="/prospects">
 
-      <span>Prospects</span>
+      <span>Opportunités actives</span>
 
       @if (loading() || error()) {
 
@@ -131,9 +146,14 @@
 
       } @else {
 
-        <strong>{{ totalProspects() }}</strong>
+        <strong>{{ totalOpportunities() }}</strong>
 
-        <small>{{ toContact() }} à contacter</small>
+        <small>
+
+          {{ totalProspects() }}
+          prospects non convertis
+
+        </small>
 
       }
 
@@ -143,7 +163,7 @@
       class="stat-card clickable"
       routerLink="/pipeline">
 
-      <span>Prospects contactés</span>
+      <span>Prospects contactés actifs</span>
 
       @if (loading() || error()) {
 
@@ -155,7 +175,11 @@
 
         <strong>{{ contacted() }}</strong>
 
-        <small>{{ toFollowUp() }} à relancer</small>
+        <small>
+
+          {{ toFollowUp() }} à relancer
+
+        </small>
 
       }
 
@@ -178,14 +202,16 @@
         <strong>{{ clients() }}</strong>
 
         <small>
+
           {{ conversionRate() }} % de conversion
+
         </small>
 
       }
 
     </a>
 
-    <!-- Revenu mensuel récurrent -->
+    <!-- REVENU MENSUEL RÉCURRENT -->
 
     <a
       class="stat-card accent clickable"
@@ -215,8 +241,10 @@
         </strong>
 
         <small>
+
           {{ activeSubscriptions() }}
           abonnement(s) générant des revenus
+
         </small>
 
       }
@@ -236,7 +264,9 @@
       <div>
 
         <span class="section-eyebrow">
+
           SUIVI FINANCIER
+
         </span>
 
         <h2>Revenus récurrents</h2>
@@ -259,7 +289,7 @@
 
     @if (subscriptionsLoading()) {
 
-      <div class="revenue-state">
+      <div class="revenue-state" role="status">
 
         <span class="revenue-spinner"></span>
 
@@ -269,10 +299,12 @@
 
     } @else if (subscriptionsError()) {
 
-      <div class="information error">
+      <div class="information error" role="alert">
 
         <strong>
+
           Impossible de charger les statistiques financières.
+
         </strong>
 
         <p>{{ subscriptionsError() }}</p>
@@ -290,7 +322,7 @@
 
     } @else if (subscriptionsReady()) {
 
-      <!-- Alertes financières -->
+      <!-- ALERTES FINANCIÈRES -->
 
       @if (hasSubscriptionAlerts()) {
 
@@ -305,8 +337,10 @@
               <div>
 
                 <strong>
+
                   {{ overdueBilling() }}
                   échéance(s) dépassée(s)
+
                 </strong>
 
                 <p>
@@ -317,7 +351,9 @@
               </div>
 
               <a routerLink="/subscriptions">
+
                 Consulter →
+
               </a>
 
             </div>
@@ -333,8 +369,10 @@
               <div>
 
                 <strong>
+
                   {{ expiredSubscriptions() }}
                   abonnement(s) arrivé(s) à expiration
+
                 </strong>
 
                 <p>
@@ -345,7 +383,9 @@
               </div>
 
               <a routerLink="/subscriptions">
+
                 Consulter →
+
               </a>
 
             </div>
@@ -356,7 +396,7 @@
 
       }
 
-      <!-- Indicateurs financiers -->
+      <!-- INDICATEURS FINANCIERS -->
 
       <div class="revenue-grid">
 
@@ -369,7 +409,9 @@
             <span>Revenus annuels récurrents</span>
 
             <span class="revenue-icon annual-icon">
+
               ↗
+
             </span>
 
           </div>
@@ -381,11 +423,15 @@
 
           </strong>
 
-          <small>Équivalent annuel des contrats actifs</small>
+          <small>
+
+            Équivalent annuel des contrats actifs
+
+          </small>
 
         </article>
 
-        <!-- Abonnements actifs -->
+        <!-- ABONNEMENTS ACTIFS -->
 
         <article class="revenue-card">
 
@@ -394,20 +440,24 @@
             <span>Abonnements actifs</span>
 
             <span class="revenue-icon active-icon">
+
               ↻
+
             </span>
 
           </div>
 
           <strong class="revenue-value">
+
             {{ activeSubscriptions() }}
+
           </strong>
 
           <small>Contrats générant des revenus</small>
 
         </article>
 
-        <!-- Revenu moyen -->
+        <!-- REVENU MOYEN -->
 
         <article class="revenue-card">
 
@@ -416,7 +466,9 @@
             <span>Revenu mensuel moyen</span>
 
             <span class="revenue-icon average-icon">
+
               €
+
             </span>
 
           </div>
@@ -428,11 +480,15 @@
 
           </strong>
 
-          <small>Par abonnement générant des revenus</small>
+          <small>
+
+            Par abonnement générant des revenus
+
+          </small>
 
         </article>
 
-        <!-- Prochaines échéances -->
+        <!-- PROCHAINES ÉCHÉANCES -->
 
         <article class="revenue-card">
 
@@ -441,13 +497,17 @@
             <span>Prochaines échéances</span>
 
             <span class="revenue-icon billing-icon">
+
               ▦
+
             </span>
 
           </div>
 
           <strong class="revenue-value">
+
             {{ upcomingBilling() }}
+
           </strong>
 
           <small>Dans les 30 prochains jours</small>
@@ -456,11 +516,11 @@
 
       </div>
 
-      <!-- Détails des abonnements -->
+      <!-- DÉTAILS DES ABONNEMENTS -->
 
       <div class="subscription-details-grid">
 
-        <!-- Portefeuille d'abonnements -->
+        <!-- PORTEFEUILLE D'ABONNEMENTS -->
 
         <section class="panel subscription-panel">
 
@@ -469,14 +529,18 @@
             <h2>Portefeuille d'abonnements</h2>
 
             <a routerLink="/subscriptions">
+
               Tout voir →
+
             </a>
 
           </div>
 
           <p>
+
             {{ totalSubscriptions() }}
             abonnement(s) enregistré(s), historique inclus.
+
           </p>
 
           <div class="subscription-summary">
@@ -542,7 +606,7 @@
 
         </section>
 
-        <!-- Répartition des cycles -->
+        <!-- RÉPARTITION DES CYCLES -->
 
         <section class="panel subscription-panel">
 
@@ -586,7 +650,9 @@
                       {{ item.count }}
 
                       <small>
+
                         {{ item.percentage }} %
+
                       </small>
 
                     </strong>
@@ -614,7 +680,9 @@
             <div class="subscription-empty">
 
               <span class="subscription-empty-icon">
+
                 ↻
+
               </span>
 
               <strong>Aucun revenu récurrent</strong>
@@ -625,7 +693,9 @@
               </p>
 
               <a routerLink="/subscriptions">
+
                 Gérer les abonnements →
+
               </a>
 
             </div>
@@ -636,7 +706,7 @@
 
       </div>
 
-      <!-- Information financière -->
+      <!-- INFORMATION FINANCIÈRE -->
 
       <div class="revenue-information">
 
@@ -687,13 +757,18 @@
         <div>
 
           <span class="section-eyebrow">
+
             DÉVELOPPEMENT COMMERCIAL
+
           </span>
 
           <h2>Opportunités commerciales</h2>
 
           <p>
-            Suivi de la prospection et du potentiel de croissance.
+
+            Suivi de la prospection et du potentiel
+            de croissance des opportunités actives.
+
           </p>
 
         </div>
@@ -708,7 +783,215 @@
 
       </div>
 
-      <!-- Potentiel financier -->
+      <!-- ======================================== -->
+      <!-- SUIVI DE LA PROSPECTION                  -->
+      <!-- ======================================== -->
+
+      <div class="commercial-overview">
+
+        <!-- OPPORTUNITÉS ACTIVES -->
+
+        <a
+          class="commercial-overview-card commercial-active"
+          routerLink="/pipeline">
+
+          <div class="commercial-card-heading">
+
+            <span class="commercial-card-icon">
+
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+
+                <path d="m3 17 6-6 4 4 8-8"/>
+                <path d="M15 7h6v6"/>
+
+              </svg>
+
+            </span>
+
+            <span>Opportunités actives</span>
+
+          </div>
+
+          <strong class="commercial-card-value">
+
+            {{ totalOpportunities() }}
+
+          </strong>
+
+          <small>
+
+            Prospects en cours de prospection
+
+          </small>
+
+        </a>
+
+        <!-- PROSPECTS PERDUS -->
+
+        <a
+          class="commercial-overview-card commercial-lost"
+          routerLink="/prospects">
+
+          <div class="commercial-card-heading">
+
+            <span class="commercial-card-icon">
+
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+
+                <circle cx="12" cy="12" r="9"/>
+                <path d="m9 9 6 6"/>
+                <path d="m15 9-6 6"/>
+
+              </svg>
+
+            </span>
+
+            <span>Prospects perdus</span>
+
+          </div>
+
+          <strong class="commercial-card-value">
+
+            {{ lostProspectCount() }}
+
+          </strong>
+
+          <small>
+
+            Opportunités commerciales clôturées
+
+          </small>
+
+        </a>
+
+        <!-- CONTACTS PROTÉGÉS -->
+
+        <a
+          class="commercial-overview-card commercial-blocked"
+          routerLink="/prospects">
+
+          <div class="commercial-card-heading">
+
+            <span class="commercial-card-icon">
+
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true">
+
+                <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                <path d="M12 8v4"/>
+                <path d="M12 16h.01"/>
+
+              </svg>
+
+            </span>
+
+            <span>Contacts protégés</span>
+
+          </div>
+
+          <strong class="commercial-card-value">
+
+            {{ blockedProspectCount() }}
+
+          </strong>
+
+          <small>
+
+            Prospects opposés à la prospection
+
+          </small>
+
+        </a>
+
+      </div>
+
+      <!-- INFORMATION SUR LES EXCLUSIONS -->
+
+      @if (excludedProspectCount() > 0) {
+
+        <div class="commercial-exclusion-info">
+
+          <span class="commercial-exclusion-icon">
+
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M12 11v5"/>
+              <path d="M12 7h.01"/>
+
+            </svg>
+
+          </span>
+
+          <div class="commercial-exclusion-content">
+
+            <strong>
+
+              {{ excludedProspectCount() }}
+              prospect(s) exclu(s) de la prospection active
+
+            </strong>
+
+            <p>
+
+              Les prospects perdus et protégés ne sont
+              pas comptabilisés dans les estimations
+              financières ni dans les relances commerciales.
+
+              Un prospect peut appartenir aux deux catégories.
+
+            </p>
+
+          </div>
+
+          <a routerLink="/prospects">
+
+            Consulter →
+
+          </a>
+
+        </div>
+
+      }
+
+      <!-- ======================================== -->
+      <!-- POTENTIEL FINANCIER                      -->
+      <!-- ======================================== -->
 
       <div class="financial-grid">
 
@@ -717,12 +1000,16 @@
           <span>Potentiel de création de sites</span>
 
           <strong>
+
             {{ potentialQuotes() |
               currency:'EUR':'symbol':'1.0-2':'fr-FR' }}
+
           </strong>
 
           <small>
-            Montants estimés des opportunités commerciales
+
+            Montants estimés des opportunités actives
+
           </small>
 
         </article>
@@ -741,16 +1028,31 @@
           </strong>
 
           <small>
-            Revenus récurrents non contractualisés
+
+            {{ potentialAnnualRevenue() |
+              currency:'EUR':'symbol':'1.0-2':'fr-FR' }}
+
+            annualisés
+
           </small>
 
         </article>
 
       </div>
 
+      <p class="commercial-financial-note">
+
+        Ces montants correspondent au potentiel commercial
+        non pondéré des opportunités actives.
+        Ils ne constituent pas des revenus acquis.
+
+      </p>
+
       <div class="dashboard-grid">
 
-        <!-- Pipeline -->
+        <!-- ====================================== -->
+        <!-- PIPELINE COMMERCIAL                    -->
+        <!-- ====================================== -->
 
         <section class="panel">
 
@@ -759,14 +1061,18 @@
             <h2>Pipeline commercial</h2>
 
             <a routerLink="/pipeline">
+
               Voir le pipeline →
+
             </a>
 
           </div>
 
           <p>
+
             Répartition de tes {{ totalOpportunities() }}
-            opportunité(s) commerciales.
+            opportunité(s) commerciales actives.
+
           </p>
 
           @for (stage of pipeline(); track stage.label) {
@@ -797,9 +1103,21 @@
 
           }
 
+          @if (totalOpportunities() === 0) {
+
+            <p class="commercial-empty-note">
+
+              Aucune opportunité commerciale active.
+
+            </p>
+
+          }
+
         </section>
 
-        <!-- Derniers prospects -->
+        <!-- ====================================== -->
+        <!-- DERNIERS PROSPECTS                     -->
+        <!-- ====================================== -->
 
         <section class="panel">
 
@@ -808,7 +1126,9 @@
             <h2>Derniers prospects</h2>
 
             <a routerLink="/prospects">
+
               Tout voir →
+
             </a>
 
           </div>
@@ -822,7 +1142,14 @@
               class="recent-prospect"
               [routerLink]="['/prospects', prospect.id]">
 
-              <div class="prospect-avatar">
+              <div
+                class="prospect-avatar"
+                [class.lost-avatar]="
+                  prospect.status === 'Perdu'
+                "
+                [class.blocked-avatar]="
+                  isProtectedProspect(prospect)
+                ">
 
                 {{ prospect.name.charAt(0).toUpperCase() }}
 
@@ -833,20 +1160,71 @@
                 <strong>{{ prospect.name }}</strong>
 
                 <small>
+
                   {{ prospect.location || 'Non renseignée' }}
+
                 </small>
+
+                @if (
+                  prospect.status === 'Perdu' &&
+                  prospect.lostReason
+                ) {
+
+                  <small class="recent-loss-reason">
+
+                    {{ prospect.lostReason }}
+
+                  </small>
+
+                }
 
               </div>
 
-              <span
-                class="status"
-                [class.pending-status]="prospect.status === 'Client'">
+              <div class="recent-prospect-status">
 
-                {{ prospect.status === 'Client'
-                  ? 'À convertir'
-                  : prospect.status }}
+                <span
+                  class="status"
+                  [class.pending-status]="
+                    prospect.status === 'Client'
+                  "
+                  [class.lost-status]="
+                    prospect.status === 'Perdu'
+                  ">
 
-              </span>
+                  {{ prospect.status === 'Client'
+                    ? 'À convertir'
+                    : prospect.status }}
+
+                </span>
+
+                @if (isProtectedProspect(prospect)) {
+
+                  <span class="recent-blocked-status">
+
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true">
+
+                      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                      <path d="M12 8v4"/>
+                      <path d="M12 16h.01"/>
+
+                    </svg>
+
+                    Protégé
+
+                  </span>
+
+                }
+
+              </div>
 
             </a>
 
@@ -858,7 +1236,9 @@
 
         </section>
 
-        <!-- Portefeuille clients -->
+        <!-- ====================================== -->
+        <!-- PORTEFEUILLE CLIENTS                   -->
+        <!-- ====================================== -->
 
         <section class="panel client-panel">
 
@@ -867,7 +1247,9 @@
             <h2>Portefeuille clients</h2>
 
             <a routerLink="/clients">
+
               Voir les clients →
+
             </a>
 
           </div>
@@ -922,7 +1304,9 @@
 
         </section>
 
-        <!-- Performance commerciale -->
+        <!-- ====================================== -->
+        <!-- PERFORMANCE COMMERCIALE               -->
+        <!-- ====================================== -->
 
         <section class="panel">
 
@@ -932,7 +1316,12 @@
 
           </div>
 
-          <p>Suivi de la transformation de tes prospects.</p>
+          <p>
+
+            Suivi historique de la transformation
+            de tes prospects.
+
+          </p>
 
           <div class="conversion-summary">
 
@@ -979,6 +1368,9 @@
 
             Les clients créés manuellement sont exclus
             du calcul du taux de conversion.
+
+            Les prospects perdus et protégés restent
+            comptabilisés dans l'historique commercial.
 
           </p>
 

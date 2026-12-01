@@ -5,6 +5,10 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Interaction } from './interactions';
 
+// ==========================================
+// INTERFACES
+// ==========================================
+
 export interface MailInput {
   subject: string;
   content: string;
@@ -12,6 +16,10 @@ export interface MailInput {
 
 export interface NewMailInput extends MailInput {
   to: string;
+}
+
+export interface ReplyMailInput extends MailInput {
+  confirmLostReply?: boolean;
 }
 
 export interface MailResponse {
@@ -22,15 +30,22 @@ export interface MailResponse {
   interaction?: Interaction | null;
 }
 
+// ==========================================
+// SERVICE
+// ==========================================
+
 @Injectable({
   providedIn: 'root'
 })
 export class MailService {
 
   private readonly http = inject(HttpClient);
+
   private readonly apiUrl = environment.apiUrl;
 
-  // Envoi depuis une fiche prospect
+  // ==========================================
+  // ENVOI DEPUIS UNE FICHE PROSPECT
+  // ==========================================
 
   sendToProspect(
     prospectId: number,
@@ -43,9 +58,12 @@ export class MailService {
         data
       )
     );
+
   }
 
-  // Envoi depuis une fiche client
+  // ==========================================
+  // ENVOI DEPUIS UNE FICHE CLIENT
+  // ==========================================
 
   sendToClient(
     clientId: number,
@@ -58,11 +76,16 @@ export class MailService {
         data
       )
     );
+
   }
 
-  // Nouveau message libre
+  // ==========================================
+  // NOUVEAU MESSAGE LIBRE
+  // ==========================================
 
-  sendNew(data: NewMailInput): Promise<MailResponse> {
+  sendNew(
+    data: NewMailInput
+  ): Promise<MailResponse> {
 
     return firstValueFrom(
       this.http.post<MailResponse>(
@@ -70,20 +93,29 @@ export class MailService {
         data
       )
     );
+
   }
 
-  // Réponse à un message reçu
+  // ==========================================
+  // REPONSE A UN MESSAGE RECU
+  // ==========================================
 
   reply(
     emailId: number,
-    data: MailInput
+    data: ReplyMailInput
   ): Promise<MailResponse> {
 
     return firstValueFrom(
       this.http.post<MailResponse>(
         `${this.apiUrl}/emails/${emailId}/reply`,
-        data
+        {
+          ...data,
+          confirmLostReply:
+            data.confirmLostReply === true
+        }
       )
     );
+
   }
+
 }

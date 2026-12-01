@@ -1679,3 +1679,405 @@ button:focus-visible {
   }
 
 }
+
+// ==========================================
+// SUIVI DES OPPORTUNITES COMMERCIALES
+// ==========================================
+
+.commercial-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.commercial-overview-card {
+  --commercial-color: #087f73;
+  --commercial-background: #e8f7f4;
+
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  min-width: 0;
+  padding: 22px;
+
+  background: $surface;
+  border: 1px solid $border;
+  border-radius: 16px;
+
+  box-shadow: 0 4px 20px #17243b08;
+
+  text-decoration: none;
+  box-sizing: border-box;
+
+  transition:
+    transform 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--commercial-color);
+    box-shadow: 0 8px 25px #17243b12;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--commercial-color);
+    outline-offset: 3px;
+  }
+
+  > small {
+    margin-top: auto;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+
+.commercial-active {
+  --commercial-color: #087f73;
+  --commercial-background: #e8f7f4;
+}
+
+.commercial-lost {
+  --commercial-color: #b91c1c;
+  --commercial-background: #fef2f2;
+}
+
+.commercial-blocked {
+  --commercial-color: #9a3412;
+  --commercial-background: #fff7ed;
+}
+
+.commercial-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-width: 0;
+
+  color: $navy;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.commercial-card-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 40px;
+  height: 40px;
+
+  background: var(--commercial-background);
+  color: var(--commercial-color);
+
+  border-radius: 11px;
+}
+
+.commercial-card-value {
+  color: var(--commercial-color);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.8px;
+  font-variant-numeric: tabular-nums;
+}
+
+// ==========================================
+// INFORMATION SUR LES PROSPECTS EXCLUS
+// ==========================================
+
+.commercial-exclusion-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+
+  margin-bottom: 24px;
+  padding: 18px;
+
+  background: $surface-light;
+  border: 1px solid $border;
+  border-radius: 12px;
+
+  > a {
+    flex-shrink: 0;
+
+    color: $accent-dark;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.commercial-exclusion-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+
+  width: 34px;
+  height: 34px;
+
+  background: #e8eef5;
+  color: #475569;
+
+  border-radius: 9px;
+}
+
+.commercial-exclusion-content {
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: $navy;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+}
+
+// ==========================================
+// INFORMATIONS FINANCIERES
+// ==========================================
+
+.commercial-financial-note {
+  margin: -10px 0 24px;
+
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.commercial-empty-note {
+  margin: 20px 0 0;
+  padding: 12px;
+
+  background: $surface-light;
+  border-radius: 8px;
+
+  text-align: center;
+}
+
+// ==========================================
+// DERNIERS PROSPECTS
+// ==========================================
+
+.recent-prospect-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+
+  flex-shrink: 0;
+  max-width: 45%;
+}
+
+.prospect-avatar.lost-avatar {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.prospect-avatar.blocked-avatar {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.recent-prospect .status.lost-status {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.prospect-info .recent-loss-reason {
+  color: #b91c1c;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.recent-blocked-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+
+  padding: 5px 8px;
+
+  background: #fff7ed;
+  color: #9a3412;
+
+  border: 1px solid #fed7aa;
+  border-radius: 6px;
+
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+// ==========================================
+// RESPONSIVE - TABLETTES
+// ==========================================
+
+@container (max-width: 900px) {
+
+  .commercial-overview {
+    gap: 12px;
+  }
+
+  .commercial-overview-card {
+    padding: 16px;
+  }
+
+  .commercial-card-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .commercial-card-value {
+    font-size: 28px;
+  }
+
+}
+
+// ==========================================
+// RESPONSIVE - SMARTPHONES
+// ==========================================
+
+@container (max-width: 600px) {
+
+  .commercial-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+
+    margin-bottom: 16px;
+  }
+
+  .commercial-overview-card {
+    display: grid;
+
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    align-items: center;
+    gap: 8px 12px;
+
+    padding: 14px;
+    border-radius: 12px;
+
+    > small {
+      grid-column: 1 / -1;
+      margin-top: 0;
+      padding-left: 46px;
+    }
+  }
+
+  .commercial-card-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+
+    font-size: 12px;
+  }
+
+  .commercial-card-icon {
+    width: 36px;
+    height: 36px;
+
+    border-radius: 9px;
+  }
+
+  .commercial-card-value {
+    font-size: 26px;
+  }
+
+  .commercial-exclusion-info {
+    display: grid;
+
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+
+    padding: 14px;
+    margin-bottom: 18px;
+
+    > a {
+      grid-column: 2;
+      justify-self: start;
+      padding: 8px 0;
+    }
+  }
+
+  .commercial-exclusion-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .recent-prospect-status {
+    grid-column: 2;
+    grid-row: 2;
+
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+
+    max-width: 100%;
+  }
+
+  .commercial-financial-note {
+    margin-bottom: 20px;
+  }
+
+}
+
+@container (max-width: 350px) {
+
+  .commercial-overview-card {
+    padding: 12px;
+
+    > small {
+      padding-left: 0;
+    }
+  }
+
+  .commercial-card-heading {
+    font-size: 11px;
+  }
+
+  .commercial-card-value {
+    font-size: 23px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .commercial-overview-card {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+
+}

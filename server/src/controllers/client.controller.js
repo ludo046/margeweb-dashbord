@@ -1,3 +1,4 @@
+
 const {
   sequelize,
   Client,
@@ -14,6 +15,14 @@ const {
   Transaction
 } = require('sequelize');
 
+const contactService = require(
+  '../services/prospect-contact.service'
+);
+
+// ==========================================
+// CONSTANTES
+// ==========================================
+
 const allowedFields = [
   'name',
   'legalName',
@@ -28,13 +37,18 @@ const allowedFields = [
   'siret',
   'status',
   'clientSince',
-  'notes'
+  'notes',
+  'doNotContact'
 ];
 
 const editableStatuses = [
   'Actif',
   'Inactif'
 ];
+
+const transactionOptions = {
+  type: Transaction.TYPES.IMMEDIATE
+};
 
 // ==========================================
 // VALIDATION DES DONNÉES
@@ -46,12 +60,7 @@ function sanitizeData(body = {}) {
 
   for (const field of allowedFields) {
 
-    if (
-      Object.prototype.hasOwnProperty.call(
-        body,
-        field
-      )
-    ) {
+    if (Object.hasOwn(body, field)) {
 
       data[field] =
         typeof body[field] === 'string'
@@ -59,6 +68,16 @@ function sanitizeData(body = {}) {
           : body[field];
 
     }
+
+  }
+
+  if (
+    Object.hasOwn(data, 'email') &&
+    typeof data.email === 'string'
+  ) {
+
+    data.email =
+      contactService.normalizeEmail(data.email);
 
   }
 
@@ -85,6 +104,115 @@ function isValidName(name) {
 
 }
 
+function isValidOptionalEmail(email) {
+
+  if (typeof email !== 'string') {
+    return false;
+  }
+
+  if (/[\x00-\x1F\x7F]/.test(email)) {
+    return false;
+  }
+
+  return (
+    email.trim() === '' ||
+    contactService.isValidEmail(email)
+  );
+
+}
+
+function validateBody(body) {
+
+  if (!isValidBody(body)) {
+
+    return {
+      status: 400,
+      message: 'Les données du client sont invalides.'
+    };
+
+  }
+
+  if (
+    Object.hasOwn(body, 'email') &&
+    !isValidOptionalEmail(body.email)
+  ) {
+
+    return {
+      status: 400,
+      message: 'Adresse e-mail invalide.',
+      code: 'INVALID_RECIPIENT'
+    };
+
+  }
+
+  if (
+    Object.hasOwn(body, 'doNotContact') &&
+    typeof body.doNotContact !== 'boolean'
+  ) {
+
+    return {
+      status: 400,
+      message:
+        'La valeur de l’opposition à la prospection est invalide.'
+    };
+
+  }
+
+  return null;
+
+}
+
+// ==========================================
+// GESTION DES ERREURS
+// ==========================================
+
+function handleError(error, res, next) {
+
+  if (
+    error.original?.code === 'SQLITE_BUSY' ||
+    error.parent?.code === 'SQLITE_BUSY'
+  ) {
+
+    return res.status(503).json({
+      message:
+        'La base de données est occupée. Vérifiez les informations avant de réessayer.'
+    });
+
+  }
+
+  if (
+    error.status === 400 ||
+    error.status === 409
+  ) {
+
+    return res.status(error.status).json({
+      message: error.message,
+      code: error.code
+    });
+
+  }
+
+  return next(error);
+
+}
+
+function sendClientResult(res, result) {
+
+  if (result.status >= 400) {
+
+    return res.status(result.status).json({
+      message: result.message,
+      code: result.code
+    });
+
+  }
+
+  return res.status(result.status).json(
+    result.client
+  );
+
+}
+
 // ==========================================
 // PROTECTION DES ABONNEMENTS
 // ==========================================
@@ -95,17 +223,11 @@ async function countActiveSubscriptions(
 ) {
 
   return Subscription.count({
-
     where: {
-
       clientId,
-
       status: 'Actif'
-
     },
-
     transaction
-
   });
 
 }
@@ -116,25 +238,17 @@ async function countOpenSubscriptions(
 ) {
 
   return Subscription.count({
-
     where: {
-
       clientId,
-
       status: {
-
         [Op.in]: [
           'À venir',
           'Actif',
           'Suspendu'
         ]
-
       }
-
     },
-
     transaction
-
   });
 
 }
@@ -149,20 +263,333 @@ async function countConflictingQuotes(
 ) {
 
   return Quote.count({
-
     where: {
-
       prospectId,
-
       clientId: {
         [Op.ne]: null
       }
-
     },
+    transaction
+  });
+
+}
+
+// ==========================================
+// HISTORIQUE DES OPPOSITIONS
+// ==========================================
+
+async function cancelProtectedFollowUps(
+  email,
+  transaction,
+  prospectId = null,
+  clientId = null
+) {
+
+  const address =
+    contactService.normalizeEmail(email);
+
+  if (
+    !address &&
+    prospectId == null &&
+    clientId == null
+  ) {
+    return 0;
+  }
+
+  const matches =
+    await contactService.findMatchingProspects({
+
+      recipient: address,
+
+      prospectId,
+
+      clientId,
+
+      transaction
+
+    });
+
+  let count = 0;
+
+  for (const match of matches) {
+
+    const prospect = await Prospect.findByPk(
+
+      match.id,
+
+      { transaction }
+
+    );
+
+    if (!prospect?.nextFollowUp) {
+      continue;
+    }
+
+    const previousFollowUp =
+      prospect.nextFollowUp;
+
+    await prospect.update({
+
+      nextFollowUp: null
+
+    }, { transaction });
+
+    const linkedClient = await Client.findOne({
+
+      where: {
+        prospectId: prospect.id
+      },
+
+      transaction
+
+    });
+
+    await Interaction.create({
+
+      prospectId: prospect.id,
+
+      clientId: linkedClient?.id ?? null,
+
+      type: 'follow_up',
+
+      subject: 'Relance annulée automatiquement',
+
+      content:
+        `La relance prévue le ${previousFollowUp} a été annulée en raison d’une opposition à la prospection.`
+
+    }, { transaction });
+
+    count++;
+
+  }
+
+  return count;
+
+}
+
+// ==========================================
+// DÉTERMINER LA PROTECTION D'UN CLIENT
+// ==========================================
+
+async function resolveClientOpposition({
+
+  client = null,
+
+  nextEmail,
+
+  requestedOpposition = false,
+
+  transaction
+
+}) {
+
+  if (
+    requestedOpposition === true ||
+    client?.doNotContact === true
+  ) {
+
+    return true;
+
+  }
+
+  const previousBlocked =
+    await contactService.isContactBlocked({
+
+      recipient: client?.email || '',
+
+      prospectId: client?.prospectId ?? null,
+
+      clientId: client?.id ?? null,
+
+      transaction
+
+    });
+
+  if (previousBlocked) {
+    return true;
+  }
+
+  return contactService.isContactBlocked({
+
+    recipient: nextEmail,
+
+    prospectId: client?.prospectId ?? null,
+
+    clientId: client?.id ?? null,
 
     transaction
 
   });
+
+}
+
+// ==========================================
+// CONSERVATION DURABLE DES OPPOSITIONS
+// ==========================================
+
+async function persistClientOpposition({
+
+  client,
+
+  previousEmail = '',
+
+  previousOpposition = false,
+
+  transaction
+
+}) {
+
+  if (!client.doNotContact) {
+    return false;
+  }
+
+  const oldAddress =
+    contactService.normalizeEmail(previousEmail);
+
+  const newAddress =
+    contactService.normalizeEmail(client.email);
+
+  const addresses = new Set([
+
+    oldAddress,
+
+    newAddress
+
+  ]);
+
+  // Conserver également l'opposition
+  // sur le prospect directement associé.
+
+  let linkedProspect = null;
+
+  if (client.prospectId != null) {
+
+    linkedProspect = await Prospect.findByPk(
+
+      client.prospectId,
+
+      { transaction }
+
+    );
+
+    if (linkedProspect) {
+
+      addresses.add(
+        contactService.normalizeEmail(
+          linkedProspect.email
+        )
+      );
+
+    }
+
+  }
+
+  addresses.delete('');
+
+  // Enregistrer toutes les adresses avant
+  // d'annuler les relances correspondantes.
+
+  for (const email of addresses) {
+
+    await contactService.registerSuppression({
+
+      email,
+
+      transaction
+
+    });
+
+  }
+
+  for (const email of addresses) {
+
+    await cancelProtectedFollowUps(
+
+      email,
+
+      transaction
+
+    );
+
+  }
+
+  // Annuler également les relances associées
+  // aux identifiants, même sans adresse email.
+
+  await cancelProtectedFollowUps(
+
+    '',
+
+    transaction,
+
+    client.prospectId,
+
+    client.id
+
+  );
+
+  if (linkedProspect) {
+
+    await linkedProspect.update({
+
+      doNotContact: true,
+
+      nextFollowUp: null
+
+    }, { transaction });
+
+  }
+
+  // Historique de l'activation.
+
+  if (!previousOpposition) {
+
+    await Interaction.create({
+
+      prospectId: client.prospectId ?? null,
+
+      clientId: client.id,
+
+      type: 'note',
+
+      subject: 'Prospection bloquée',
+
+      content:
+        'Ce client possède une opposition à la prospection. Les envois commerciaux et les relances sont bloqués.'
+
+    }, { transaction });
+
+  }
+
+  // Historique du changement d'adresse.
+
+  if (
+    previousOpposition &&
+    oldAddress !== newAddress
+  ) {
+
+    await Interaction.create({
+
+      prospectId: client.prospectId ?? null,
+
+      clientId: client.id,
+
+      type: 'note',
+
+      subject:
+        'Opposition à la prospection conservée',
+
+      content: newAddress
+
+        ? 'L’adresse e-mail a été modifiée. Les anciennes et nouvelles adresses restent protégées.'
+
+        : 'L’adresse e-mail a été retirée. L’opposition reste active sur la fiche client et dans le registre.'
+
+    }, { transaction });
+
+  }
+
+  return true;
 
 }
 
@@ -175,14 +602,16 @@ exports.findAll = async (req, res, next) => {
   try {
 
     const clients = await Client.findAll({
+
       order: [['name', 'ASC']]
+
     });
 
-    res.json(clients);
+    return res.json(clients);
 
   } catch (error) {
 
-    next(error);
+    return next(error);
 
   }
 
@@ -197,7 +626,9 @@ exports.findOne = async (req, res, next) => {
   try {
 
     const client = await Client.findByPk(
+
       req.params.id,
+
       {
         include: [
           {
@@ -206,6 +637,7 @@ exports.findOne = async (req, res, next) => {
           }
         ]
       }
+
     );
 
     if (!client) {
@@ -216,11 +648,11 @@ exports.findOne = async (req, res, next) => {
 
     }
 
-    res.json(client);
+    return res.json(client);
 
   } catch (error) {
 
-    next(error);
+    return next(error);
 
   }
 
@@ -234,11 +666,15 @@ exports.create = async (req, res, next) => {
 
   try {
 
-    if (!isValidBody(req.body)) {
+    const validationError =
+      validateBody(req.body);
 
-      return res.status(400).json({
-        message: 'Les données du client sont invalides.'
-      });
+    if (validationError) {
+
+      return sendClientResult(
+        res,
+        validationError
+      );
 
     }
 
@@ -253,10 +689,7 @@ exports.create = async (req, res, next) => {
     }
 
     if (
-      Object.prototype.hasOwnProperty.call(
-        data,
-        'status'
-      ) &&
+      Object.hasOwn(data, 'status') &&
       !editableStatuses.includes(data.status)
     ) {
 
@@ -267,13 +700,51 @@ exports.create = async (req, res, next) => {
 
     }
 
-    const client = await Client.create(data);
+    const client = await sequelize.transaction(
 
-    res.status(201).json(client);
+      transactionOptions,
+
+      async transaction => {
+
+        data.doNotContact =
+          await resolveClientOpposition({
+
+            nextEmail: data.email || '',
+
+            requestedOpposition:
+              data.doNotContact === true,
+
+            transaction
+
+          });
+
+        const created = await Client.create(
+
+          data,
+
+          { transaction }
+
+        );
+
+        await persistClientOpposition({
+
+          client: created,
+
+          transaction
+
+        });
+
+        return created;
+
+      }
+
+    );
+
+    return res.status(201).json(client);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -287,22 +758,32 @@ exports.update = async (req, res, next) => {
 
   try {
 
-    if (!isValidBody(req.body)) {
+    const validationError =
+      validateBody(req.body);
 
-      return res.status(400).json({
-        message: 'Les données du client sont invalides.'
-      });
+    if (validationError) {
+
+      return sendClientResult(
+        res,
+        validationError
+      );
 
     }
 
     const data = sanitizeData(req.body);
 
     const result = await sequelize.transaction(
-      async (transaction) => {
+
+      transactionOptions,
+
+      async transaction => {
 
         const client = await Client.findByPk(
+
           req.params.id,
+
           { transaction }
+
         );
 
         if (!client) {
@@ -314,19 +795,34 @@ exports.update = async (req, res, next) => {
 
         }
 
-        // Client archivé :
-        // seule la réactivation est autorisée
+        // ====================================
+        // CLIENT ARCHIVÉ
+        // ====================================
 
         if (client.status === 'Archivé') {
 
           const fields = Object.keys(req.body);
 
           const isReactivation =
+
             fields.length === 1 &&
+
             fields[0] === 'status' &&
+
             data.status === 'Actif';
 
-          if (!isReactivation) {
+          const isOppositionActivation =
+
+            fields.length === 1 &&
+
+            fields[0] === 'doNotContact' &&
+
+            data.doNotContact === true;
+
+          if (
+            !isReactivation &&
+            !isOppositionActivation
+          ) {
 
             return {
               status: 409,
@@ -336,21 +832,7 @@ exports.update = async (req, res, next) => {
 
           }
 
-          await client.update(
-            {
-              status: 'Actif'
-            },
-            { transaction }
-          );
-
-          return {
-            status: 200,
-            client
-          };
-
         }
-
-        // Vérifier les données à modifier
 
         if (Object.keys(data).length === 0) {
 
@@ -362,13 +844,8 @@ exports.update = async (req, res, next) => {
 
         }
 
-        // Vérifier le nom si celui-ci est modifié
-
         if (
-          Object.prototype.hasOwnProperty.call(
-            data,
-            'name'
-          ) &&
+          Object.hasOwn(data, 'name') &&
           !isValidName(data.name)
         ) {
 
@@ -380,8 +857,6 @@ exports.update = async (req, res, next) => {
 
         }
 
-        // L'archivage doit passer par la route dédiée
-
         if (data.status === 'Archivé') {
 
           return {
@@ -392,55 +867,122 @@ exports.update = async (req, res, next) => {
 
         }
 
-        // Vérifier les statuts autorisés
-
         if (
-          Object.prototype.hasOwnProperty.call(
-            data,
-            'status'
-          ) &&
+          Object.hasOwn(data, 'status') &&
           !editableStatuses.includes(data.status)
         ) {
 
           return {
             status: 400,
-            message: 'Le statut du client est invalide.'
+            message:
+              'Le statut du client est invalide.'
           };
 
         }
 
-        // Empêcher la désactivation d'un client
-        // possédant des abonnements actifs
+        // ====================================
+        // PROTECTION DES ABONNEMENTS
+        // ====================================
 
         if (data.status === 'Inactif') {
 
           const activeSubscriptions =
             await countActiveSubscriptions(
+
               client.id,
+
               transaction
+
             );
 
           if (activeSubscriptions > 0) {
 
             return {
-
               status: 409,
-
               message:
                 `Ce client possède ${activeSubscriptions} abonnement(s) actif(s). Suspendez ou résiliez ses abonnements avant de le désactiver.`
-
             };
 
           }
 
         }
 
-        // Enregistrer les modifications
+        // ====================================
+        // CONSERVATION DES OPPOSITIONS
+        // ====================================
+
+        const previousEmail =
+          client.email || '';
+
+        const previousOpposition =
+          Boolean(client.doNotContact);
+
+        const nextEmail =
+          Object.hasOwn(data, 'email')
+            ? data.email
+            : previousEmail;
+
+        const effectiveOpposition =
+          await resolveClientOpposition({
+
+            client,
+
+            nextEmail,
+
+            requestedOpposition:
+              data.doNotContact === true,
+
+            transaction
+
+          });
+
+        // Interdire la levée d'une opposition
+        // depuis un formulaire classique.
+
+        if (
+          data.doNotContact === false &&
+          effectiveOpposition
+        ) {
+
+          return {
+
+            status: 409,
+
+            code: 'CONTACT_BLOCKED',
+
+            message:
+              'Une opposition à la prospection ne peut pas être levée depuis cette fiche.'
+
+          };
+
+        }
+
+        data.doNotContact =
+          effectiveOpposition;
+
+        // Enregistrer la fiche puis conserver
+        // toutes les protections dans la même
+        // transaction.
 
         await client.update(
+
           data,
+
           { transaction }
+
         );
+
+        await persistClientOpposition({
+
+          client,
+
+          previousEmail,
+
+          previousOpposition,
+
+          transaction
+
+        });
 
         return {
           status: 200,
@@ -448,21 +990,14 @@ exports.update = async (req, res, next) => {
         };
 
       }
+
     );
 
-    if (result.status !== 200) {
-
-      return res.status(result.status).json({
-        message: result.message
-      });
-
-    }
-
-    res.json(result.client);
+    return sendClientResult(res, result);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -477,11 +1012,17 @@ exports.archive = async (req, res, next) => {
   try {
 
     const result = await sequelize.transaction(
-      async (transaction) => {
+
+      transactionOptions,
+
+      async transaction => {
 
         const client = await Client.findByPk(
+
           req.params.id,
+
           { transaction }
+
         );
 
         if (!client) {
@@ -493,47 +1034,68 @@ exports.archive = async (req, res, next) => {
 
         }
 
-        // Empêcher un double archivage
-
         if (client.status === 'Archivé') {
 
           return {
             status: 409,
-            message: 'Ce client est déjà archivé.'
+            message:
+              'Ce client est déjà archivé.'
           };
 
         }
 
-        // Empêcher l'archivage d'un client
-        // possédant des abonnements non résiliés
-
         const openSubscriptions =
           await countOpenSubscriptions(
+
             client.id,
+
             transaction
+
           );
 
         if (openSubscriptions > 0) {
 
           return {
-
             status: 409,
-
             message:
               `Ce client possède ${openSubscriptions} abonnement(s) non résilié(s). Résiliez ses abonnements avant de l’archiver.`
-
           };
 
         }
 
-        // Archivage sans suppression des données
+        const previousOpposition =
+          Boolean(client.doNotContact);
 
-        await client.update(
-          {
-            status: 'Archivé'
-          },
-          { transaction }
-        );
+        const effectiveOpposition =
+          await resolveClientOpposition({
+
+            client,
+
+            nextEmail: client.email,
+
+            transaction
+
+          });
+
+        await client.update({
+
+          status: 'Archivé',
+
+          doNotContact: effectiveOpposition
+
+        }, { transaction });
+
+        await persistClientOpposition({
+
+          client,
+
+          previousEmail: client.email,
+
+          previousOpposition,
+
+          transaction
+
+        });
 
         return {
           status: 200,
@@ -541,21 +1103,14 @@ exports.archive = async (req, res, next) => {
         };
 
       }
+
     );
 
-    if (result.status !== 200) {
-
-      return res.status(result.status).json({
-        message: result.message
-      });
-
-    }
-
-    res.json(result.client);
+    return sendClientResult(res, result);
 
   } catch (error) {
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 
@@ -569,274 +1124,388 @@ exports.convertProspect = async (req, res, next) => {
 
   try {
 
-    const result = await sequelize.transaction({
+    const result = await sequelize.transaction(
 
-      type: Transaction.TYPES.IMMEDIATE
+      transactionOptions,
 
-    }, async (transaction) => {
+      async transaction => {
 
-      // 1. Récupérer le prospect
+        // 1. Récupérer le prospect.
 
-      const prospect = await Prospect.findByPk(
-        req.params.prospectId,
-        { transaction }
-      );
+        const prospect = await Prospect.findByPk(
 
-      if (!prospect) {
+          req.params.prospectId,
 
-        return {
-          status: 404,
-          message: 'Prospect introuvable.'
-        };
+          { transaction }
 
-      }
-
-      // 2. Vérifier qu'il n'est pas déjà client
-
-      const existingClient = await Client.findOne({
-
-        where: {
-          prospectId: prospect.id
-        },
-
-        transaction
-
-      });
-
-      if (existingClient) {
-
-        return {
-          status: 409,
-          message: 'Ce prospect est déjà un client.',
-          client: existingClient
-        };
-
-      }
-
-      // 3. Vérifier les conflits de rattachement
-      // avant toute création de client
-
-      const conflictingQuotes =
-        await countConflictingQuotes(
-          prospect.id,
-          transaction
         );
 
-      if (conflictingQuotes > 0) {
+        if (!prospect) {
 
-        return {
+          return {
+            status: 404,
+            message: 'Prospect introuvable.'
+          };
 
-          status: 409,
+        }
 
-          message:
-            `Impossible de convertir ce prospect : ${conflictingQuotes} devis sont déjà associés à un autre client.`
+        // 2. Vérifier la conversion existante.
 
-        };
+        const existingClient = await Client.findOne({
 
-      }
+          where: {
+            prospectId: prospect.id
+          },
 
-      // 4. Créer la fiche client
+          transaction
 
-      const client = await Client.create({
+        });
 
-        prospectId: prospect.id,
-        name: prospect.name,
-        email: prospect.email || '',
-        phone: prospect.phone || '',
-        website: prospect.website || '',
-        city: prospect.location || '',
-        notes: prospect.notes || '',
-        status: 'Actif'
+        if (existingClient) {
 
-      }, { transaction });
+          return {
+            status: 409,
+            message:
+              'Ce prospect est déjà un client.',
+            client: existingClient
+          };
 
-      // 5. Rattacher les emails existants
+        }
 
-      const [emailsCount] = await Email.update({
+        // 3. Protection des prospects perdus.
 
-        clientId: client.id
+        if (prospect.status === 'Perdu') {
 
-      }, {
+          return {
+            status: 409,
+            code: 'PROSPECT_LOST',
+            message:
+              'Ce prospect est perdu. Réactive-le avant de le convertir en client.'
+          };
 
-        where: {
+        }
+
+        // 4. Vérifier les devis existants.
+
+        const conflictingQuotes =
+          await countConflictingQuotes(
+
+            prospect.id,
+
+            transaction
+
+          );
+
+        if (conflictingQuotes > 0) {
+
+          return {
+            status: 409,
+            message:
+              `Impossible de convertir ce prospect : ${conflictingQuotes} devis sont déjà associés à un autre client.`
+          };
+
+        }
+
+        // 5. Récupérer les oppositions.
+
+        const contactBlocked =
+
+          Boolean(prospect.doNotContact) ||
+
+          await contactService.isContactBlocked({
+
+            recipient: prospect.email,
+
+            prospectId: prospect.id,
+
+            transaction
+
+          });
+
+        // 6. Créer la fiche client.
+
+        const client = await Client.create({
+
           prospectId: prospect.id,
-          clientId: null
-        },
 
-        silent: true,
-        transaction
+          name: prospect.name,
 
-      });
+          email: prospect.email || '',
 
-      // 6. Rattacher les brouillons existants
+          phone: prospect.phone || '',
 
-      const [draftsCount] = await Draft.update({
+          website: prospect.website || '',
 
-        clientId: client.id
+          city: prospect.location || '',
 
-      }, {
+          notes: prospect.notes || '',
 
-        where: {
-          prospectId: prospect.id,
-          clientId: null
-        },
+          status: 'Actif',
 
-        silent: true,
-        transaction
+          doNotContact: contactBlocked
 
-      });
+        }, { transaction });
 
-      // Adapter les brouillons de prospection
-      // sans modifier les réponses et transferts
+        // 7. Rattacher les emails.
 
-      await Draft.update({
+        const [emailsCount] = await Email.update({
 
-        mode: 'client'
+          clientId: client.id
 
-      }, {
+        }, {
 
-        where: {
-          prospectId: prospect.id,
-          clientId: client.id,
-          mode: 'prospect'
-        },
+          where: {
+            prospectId: prospect.id,
+            clientId: null
+          },
 
-        silent: true,
-        transaction
+          silent: true,
 
-      });
+          transaction
 
-      // 7. Rattacher les interactions existantes
+        });
 
-      const [interactionsCount] = await Interaction.update({
+        // 8. Rattacher les brouillons.
 
-        clientId: client.id
+        const [draftsCount] = await Draft.update({
 
-      }, {
+          clientId: client.id
 
-        where: {
-          prospectId: prospect.id,
-          clientId: null
-        },
+        }, {
 
-        silent: true,
-        transaction
+          where: {
+            prospectId: prospect.id,
+            clientId: null
+          },
 
-      });
+          silent: true,
 
-      // 8. Rattacher tous les devis existants
-      //
-      // Le prospectId est conservé.
-      // Les données commerciales et légales
-      // du devis ne sont pas modifiées.
+          transaction
 
-      const [quotesCount] = await Quote.update({
+        });
 
-        clientId: client.id
+        await Draft.update({
 
-      }, {
+          mode: 'client'
 
-        where: {
-          prospectId: prospect.id,
-          clientId: null
-        },
+        }, {
 
-        fields: ['clientId'],
+          where: {
+            prospectId: prospect.id,
+            clientId: client.id,
+            mode: 'prospect'
+          },
 
-        silent: true,
+          silent: true,
 
-        transaction
+          transaction
 
-      });
+        });
 
-      // 9. Mettre à jour le prospect
+        // 9. Rattacher les interactions.
 
-      const previousStatus = prospect.status;
+        const [interactionsCount] =
+          await Interaction.update({
 
-      await prospect.update({
+            clientId: client.id
 
-        status: 'Client',
-        nextFollowUp: null
+          }, {
 
-      }, { transaction });
+            where: {
+              prospectId: prospect.id,
+              clientId: null
+            },
 
-      // 10. Enregistrer la conversion
+            silent: true,
 
-      await Interaction.create({
+            transaction
 
-        prospectId: prospect.id,
-        clientId: client.id,
-        type: 'note',
-        subject: 'Conversion en client',
-        content: 'Le prospect a été converti en client.'
+          });
 
-      }, { transaction });
+        // 10. Rattacher les devis.
 
-      // 11. Enregistrer le changement de statut
+        const [quotesCount] = await Quote.update({
 
-      if (previousStatus !== 'Client') {
+          clientId: client.id
+
+        }, {
+
+          where: {
+            prospectId: prospect.id,
+            clientId: null
+          },
+
+          fields: ['clientId'],
+
+          silent: true,
+
+          transaction
+
+        });
+
+        // 11. Mettre à jour le prospect.
+
+        const previousStatus =
+          prospect.status;
+
+        const previousFollowUp =
+          prospect.nextFollowUp;
+
+        await prospect.update({
+
+          status: 'Client',
+
+          nextFollowUp: null,
+
+          lostReason: null,
+
+          lostAt: null,
+
+          doNotContact:
+            prospect.doNotContact || contactBlocked
+
+        }, { transaction });
+
+        // 12. Enregistrer la conversion.
 
         await Interaction.create({
 
           prospectId: prospect.id,
+
           clientId: client.id,
-          type: 'status_change',
-          subject: 'Changement de statut',
-          content: `${previousStatus} → Client`
+
+          type: 'note',
+
+          subject: 'Conversion en client',
+
+          content:
+            'Le prospect a été converti en client.'
 
         }, { transaction });
 
-      }
+        // 13. Enregistrer le changement de statut.
 
-      // 12. Retourner le résultat
+        if (previousStatus !== 'Client') {
 
-      return {
+          await Interaction.create({
 
-        status: 201,
+            prospectId: prospect.id,
 
-        client,
+            clientId: client.id,
 
-        transferred: {
-          emails: emailsCount,
-          drafts: draftsCount,
-          interactions: interactionsCount,
-          quotes: quotesCount
+            type: 'status_change',
+
+            subject: 'Changement de statut',
+
+            content:
+              `${previousStatus} → Client`
+
+          }, { transaction });
+
         }
 
-      };
+        // 14. Enregistrer la fin des relances.
 
-    });
+        if (previousFollowUp) {
 
-    res.status(result.status).json(result);
+          await Interaction.create({
+
+            prospectId: prospect.id,
+
+            clientId: client.id,
+
+            type: 'follow_up',
+
+            subject: 'Relance retirée',
+
+            content:
+              `La relance prévue le ${previousFollowUp} a été retirée suite à la conversion en client.`
+
+          }, { transaction });
+
+        }
+
+        // 15. Conserver les oppositions.
+
+        if (contactBlocked) {
+
+          await persistClientOpposition({
+
+            client,
+
+            previousEmail: prospect.email,
+
+            previousOpposition: true,
+
+            transaction
+
+          });
+
+          await Interaction.create({
+
+            prospectId: prospect.id,
+
+            clientId: client.id,
+
+            type: 'note',
+
+            subject:
+              'Opposition à la prospection conservée',
+
+            content:
+              'La conversion en client ne lève pas l’opposition à la prospection. Les protections de contact restent actives.'
+
+          }, { transaction });
+
+        }
+
+        // 16. Retourner le résultat.
+
+        return {
+
+          status: 201,
+
+          client,
+
+          contactBlocked,
+
+          transferred: {
+
+            emails: emailsCount,
+
+            drafts: draftsCount,
+
+            interactions: interactionsCount,
+
+            quotes: quotesCount
+
+          }
+
+        };
+
+      }
+
+    );
+
+    return res.status(result.status).json(result);
 
   } catch (error) {
 
-    if (error.name === 'SequelizeUniqueConstraintError') {
-
-      return res.status(409).json({
-        message:
-          'Ce prospect est déjà associé à un client.'
-      });
-
-    }
-
-    // Gestion des écritures concurrentes SQLite
-
     if (
-      error.original?.code === 'SQLITE_BUSY' ||
-      error.parent?.code === 'SQLITE_BUSY'
+      error.name ===
+      'SequelizeUniqueConstraintError'
     ) {
 
-      return res.status(503).json({
+      return res.status(409).json({
 
         message:
-          'La base de données est occupée. Vérifiez si le prospect a été converti avant de réessayer.'
+          'Un conflit de données empêche la conversion du prospect.'
 
       });
 
     }
 
-    next(error);
+    return handleError(error, res, next);
 
   }
 

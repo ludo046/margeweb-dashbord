@@ -1,3 +1,4 @@
+
 <section class="prospects-page">
 
   <!-- ========================================== -->
@@ -15,7 +16,7 @@
       <h2>Mes prospects</h2>
 
       <p>
-        Retrouve toutes tes opportunités commerciales.
+        Retrouve et gère toutes tes opportunités commerciales.
       </p>
 
     </div>
@@ -25,7 +26,7 @@
       @if (!loading() && !error()) {
 
         <span class="count">
-          {{ filteredProspects().length }} prospect(s)
+          {{ filteredProspectCount() }} prospect(s)
         </span>
 
       }
@@ -53,6 +54,210 @@
   </header>
 
   <!-- ========================================== -->
+  <!-- INDICATEURS COMMERCIAUX                     -->
+  <!-- ========================================== -->
+
+  @if (!loading() && !error()) {
+
+    <div class="prospect-stats">
+
+      <!-- TOTAL -->
+
+      <button
+        type="button"
+        class="prospect-stat-card stat-total"
+        [class.selected]="statusFilter() === 'Tous'"
+        [attr.aria-pressed]="statusFilter() === 'Tous'"
+        (click)="setFilter('Tous')">
+
+        <div class="stat-card-heading">
+
+          <span class="stat-icon">
+
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+
+            </svg>
+
+          </span>
+
+          <span class="stat-label">
+            Total prospects
+          </span>
+
+        </div>
+
+        <strong class="stat-value">
+          {{ totalProspects() }}
+        </strong>
+
+        <span class="stat-description">
+          Toutes les opportunités
+        </span>
+
+      </button>
+
+      <!-- ACTIFS -->
+
+      <button
+        type="button"
+        class="prospect-stat-card stat-active"
+        [class.selected]="statusFilter() === 'Actifs'"
+        [attr.aria-pressed]="statusFilter() === 'Actifs'"
+        (click)="setFilter('Actifs')">
+
+        <div class="stat-card-heading">
+
+          <span class="stat-icon">
+
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              <path d="m3 17 6-6 4 4 8-8"/>
+              <path d="M15 7h6v6"/>
+
+            </svg>
+
+          </span>
+
+          <span class="stat-label">
+            Opportunités actives
+          </span>
+
+        </div>
+
+        <strong class="stat-value">
+          {{ activeProspectCount() }}
+        </strong>
+
+        <span class="stat-description">
+          Prospection en cours
+        </span>
+
+      </button>
+
+      <!-- PERDUS -->
+
+      <button
+        type="button"
+        class="prospect-stat-card stat-lost"
+        [class.selected]="statusFilter() === 'Perdu'"
+        [attr.aria-pressed]="statusFilter() === 'Perdu'"
+        (click)="setFilter('Perdu')">
+
+        <div class="stat-card-heading">
+
+          <span class="stat-icon">
+
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              <circle cx="12" cy="12" r="9"/>
+              <path d="m9 9 6 6"/>
+              <path d="m15 9-6 6"/>
+
+            </svg>
+
+          </span>
+
+          <span class="stat-label">
+            Prospects perdus
+          </span>
+
+        </div>
+
+        <strong class="stat-value">
+          {{ lostProspectCount() }}
+        </strong>
+
+        <span class="stat-description">
+          Opportunités clôturées
+        </span>
+
+      </button>
+
+      <!-- OPPOSITIONS -->
+
+      <button
+        type="button"
+        class="prospect-stat-card stat-blocked"
+        [class.selected]="statusFilter() === 'Prospection bloquée'"
+        [attr.aria-pressed]="statusFilter() === 'Prospection bloquée'"
+        (click)="setFilter('Prospection bloquée')">
+
+        <div class="stat-card-heading">
+
+          <span class="stat-icon">
+
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true">
+
+              <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+              <path d="M12 8v4"/>
+              <path d="M12 16h.01"/>
+
+            </svg>
+
+          </span>
+
+          <span class="stat-label">
+            Prospection bloquée
+          </span>
+
+        </div>
+
+        <strong class="stat-value">
+          {{ blockedProspectCount() }}
+        </strong>
+
+        <span class="stat-description">
+          Oppositions à la prospection
+        </span>
+
+      </button>
+
+    </div>
+
+  }
+
+  <!-- ========================================== -->
   <!-- RECHERCHE ET FILTRES                        -->
   <!-- ========================================== -->
 
@@ -69,19 +274,167 @@
     <select
       aria-label="Filtrer par statut"
       [ngModel]="statusFilter()"
-      (ngModelChange)="statusFilter.set($event)">
+      (ngModelChange)="setFilter($event)">
 
       @for (status of statuses; track status) {
 
         <option [value]="status">
-          {{ status }}
+
+          {{ status === 'Actifs'
+            ? 'Opportunités actives'
+            : status === 'Tous'
+              ? 'Tous les prospects'
+              : status === 'Perdu'
+                ? 'Prospects perdus'
+                : status }}
+
         </option>
 
       }
 
     </select>
 
+    @if (hasActiveFilters()) {
+
+      <button
+        type="button"
+        class="secondary-btn reset-filters-btn"
+        (click)="resetFilters()">
+
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+
+          <path d="M3 12a9 9 0 1 1 9 9"/>
+          <path d="M3 3v9h9"/>
+
+        </svg>
+
+        Réinitialiser
+
+      </button>
+
+    }
+
   </div>
+
+  <!-- ========================================== -->
+  <!-- INFORMATIONS SUR LES FILTRES                -->
+  <!-- ========================================== -->
+
+  @if (!loading() && !error()) {
+
+    @if (statusFilter() === 'Perdu') {
+
+      <div class="filter-notice lost-filter-notice">
+
+        <span class="filter-notice-icon">
+
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+
+          </svg>
+
+        </span>
+
+        <div>
+
+          <strong>Prospects perdus</strong>
+
+          <p>
+            Ces opportunités sont clôturées.
+            Leur historique est conservé et elles peuvent
+            être réactivées depuis leur fiche.
+          </p>
+
+        </div>
+
+      </div>
+
+    } @else if (statusFilter() === 'Prospection bloquée') {
+
+      <div class="filter-notice blocked-filter-notice">
+
+        <span class="filter-notice-icon">
+
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+
+            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+            <path d="M12 8v4"/>
+            <path d="M12 16h.01"/>
+
+          </svg>
+
+        </span>
+
+        <div>
+
+          <strong>Opposition à la prospection</strong>
+
+          <p>
+            Ces contacts ne doivent plus recevoir
+            de sollicitations commerciales.
+            La protection est indépendante de leur statut.
+          </p>
+
+        </div>
+
+      </div>
+
+    }
+
+  }
+
+  <!-- ========================================== -->
+  <!-- ERREUR DE MODIFICATION                     -->
+  <!-- ========================================== -->
+
+  @if (actionError()) {
+
+    <div class="list-action-error" role="alert">
+
+      <span>{{ actionError() }}</span>
+
+      <button
+        type="button"
+        aria-label="Fermer le message d'erreur"
+        (click)="actionError.set(null)">
+
+        ×
+
+      </button>
+
+    </div>
+
+  }
 
   <!-- ========================================== -->
   <!-- CHARGEMENT                                 -->
@@ -176,7 +529,11 @@
             track prospect.id
           ) {
 
-            <tr class="prospect-row" role="row">
+            <tr
+              class="prospect-row"
+              role="row"
+              [class.prospect-lost]="isLost(prospect)"
+              [class.prospect-blocked]="isContactBlocked(prospect)">
 
               <!-- NOM -->
 
@@ -184,12 +541,69 @@
                 class="name name-cell"
                 role="cell">
 
-                <a
-                  [routerLink]="['/prospects', prospect.id]">
+                <div class="prospect-name-content">
 
-                  {{ prospect.name }}
+                  <a
+                    [routerLink]="['/prospects', prospect.id]">
 
-                </a>
+                    {{ prospect.name }}
+
+                  </a>
+
+                  @if (isLost(prospect)) {
+
+                    <div class="prospect-loss-info">
+
+                      <span class="loss-reason">
+
+                        {{ prospect.lostReason
+                          || 'Motif non renseigné' }}
+
+                      </span>
+
+                      @if (prospect.lostAt) {
+
+                        <span class="loss-date">
+
+                          Perdu le
+                          {{ formatLostDate(prospect.lostAt) }}
+
+                        </span>
+
+                      }
+
+                    </div>
+
+                  }
+
+                  @if (isContactBlocked(prospect)) {
+
+                    <span class="contact-blocked-badge">
+
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true">
+
+                        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11"/>
+                        <path d="M12 8v4"/>
+                        <path d="M12 16h.01"/>
+
+                      </svg>
+
+                      Prospection bloquée
+
+                    </span>
+
+                  }
+
+                </div>
 
               </td>
 
@@ -314,32 +728,79 @@
 
                   </a>
 
+                } @else if (isLost(prospect)) {
+
+                  <span class="lost-status-badge">
+
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true">
+
+                      <circle cx="12" cy="12" r="9"/>
+                      <path d="m9 9 6 6"/>
+                      <path d="m15 9-6 6"/>
+
+                    </svg>
+
+                    Perdu
+
+                  </span>
+
                 } @else {
 
-                  <select
-                    class="status-select"
-                    [attr.aria-label]="'Statut de ' + prospect.name"
-                    [attr.data-status]="prospect.status"
-                    [ngModel]="prospect.status"
-                    (ngModelChange)="updateStatus(
-                      prospect.id,
-                      $event
-                    )">
+                  <div class="status-control">
 
-                    @for (
-                      status of commercialStatuses;
-                      track status
-                    ) {
+                    <select
+                      class="status-select"
+                      [attr.aria-label]="'Statut de ' + prospect.name"
+                      [attr.data-status]="prospect.status"
+                      [ngModel]="prospect.status"
+                      [disabled]="!canUpdateStatus(prospect)"
+                      [attr.title]="
+                        isContactBlocked(prospect)
+                          ? 'Modification rapide désactivée : opposition à la prospection'
+                          : 'Modifier le statut commercial'
+                      "
+                      (ngModelChange)="updateStatus(
+                        prospect.id,
+                        $event
+                      )">
 
-                      <option [value]="status">
+                      @for (
+                        status of commercialStatuses;
+                        track status
+                      ) {
 
-                        {{ status }}
+                        <option [value]="status">
 
-                      </option>
+                          {{ status }}
+
+                        </option>
+
+                      }
+
+                    </select>
+
+                    @if (isUpdating(prospect.id)) {
+
+                      <span
+                        class="status-updating"
+                        role="status">
+
+                        Enregistrement...
+
+                      </span>
 
                     }
 
-                  </select>
+                  </div>
 
                 }
 
@@ -373,15 +834,94 @@
                 class="empty"
                 role="cell">
 
-                @if (search() || statusFilter() !== 'Tous') {
+                <div class="empty-prospects">
 
-                  Aucun prospect ne correspond à ta recherche.
+                  @if (search().trim()) {
 
-                } @else {
+                    <strong>
+                      Aucun résultat
+                    </strong>
 
-                  Aucun prospect à afficher.
+                    <p>
+                      Aucun prospect ne correspond
+                      à ta recherche.
+                    </p>
 
-                }
+                  } @else if (statusFilter() === 'Perdu') {
+
+                    <strong>
+                      Aucun prospect perdu
+                    </strong>
+
+                    <p>
+                      Les opportunités clôturées
+                      apparaîtront ici.
+                    </p>
+
+                  } @else if (
+                    statusFilter() === 'Prospection bloquée'
+                  ) {
+
+                    <strong>
+                      Aucune opposition connue
+                    </strong>
+
+                    <p>
+                      Aucun prospect protégé
+                      dans la liste actuelle.
+                    </p>
+
+                  } @else if (statusFilter() === 'Actifs') {
+
+                    <strong>
+                      Aucune opportunité active
+                    </strong>
+
+                    <p>
+                      Ajoute un nouveau prospect ou consulte
+                      les autres opportunités.
+                    </p>
+
+                  } @else {
+
+                    <strong>
+                      Aucun prospect à afficher
+                    </strong>
+
+                    <p>
+                      Aucun prospect ne correspond
+                      au filtre sélectionné.
+                    </p>
+
+                  }
+
+                  @if (hasActiveFilters()) {
+
+                    <button
+                      type="button"
+                      class="secondary-btn"
+                      (click)="resetFilters()">
+
+                      Réinitialiser les filtres
+
+                    </button>
+
+                  }
+
+                  @if (statusFilter() !== 'Tous') {
+
+                    <button
+                      type="button"
+                      class="secondary-btn"
+                      (click)="setFilter('Tous')">
+
+                      Voir tous les prospects
+
+                    </button>
+
+                  }
+
+                </div>
 
               </td>
 
@@ -394,6 +934,39 @@
       </table>
 
     </div>
+
+    <!-- ======================================== -->
+    <!-- PIED DE LISTE                            -->
+    <!-- ======================================== -->
+
+    @if (filteredProspectCount() > 0) {
+
+      <footer class="prospects-list-footer">
+
+        <span>
+
+          {{ filteredProspectCount() }}
+          prospect(s) affiché(s)
+          sur {{ totalProspects() }}
+
+        </span>
+
+        @if (statusFilter() !== 'Tous') {
+
+          <button
+            type="button"
+            class="show-all-btn"
+            (click)="setFilter('Tous')">
+
+            Voir tous les prospects →
+
+          </button>
+
+        }
+
+      </footer>
+
+    }
 
   }
 
